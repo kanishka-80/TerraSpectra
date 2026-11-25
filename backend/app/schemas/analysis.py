@@ -1,4 +1,6 @@
-﻿from datetime import datetime, timezone
+﻿
+from datetime import datetime, timezone
+from math import isfinite
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
@@ -29,11 +31,27 @@ class AnalysisRequestSchema(BaseModel):
         description="Whether uncertainty estimation should be included",
     )
 
+    @field_validator("dataset_id", "sensor_name")
+    @classmethod
+    def validate_optional_identifiers(cls, value):
+        if value is None:
+            return value
+
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Identifier cannot be empty or whitespace")
+
+        return value
+
     @field_validator("bounding_box")
     @classmethod
     def validate_bounding_box_coordinates(cls, value):
         if value is None:
             return value
+
+        if not all(isfinite(coordinate) for coordinate in value):
+            raise ValueError("Bounding box coordinates must be finite numbers")
 
         min_lon, min_lat, max_lon, max_lat = value
 
@@ -63,6 +81,7 @@ class PredictionMetricsSchema(BaseModel):
 
     dominant_class: str = Field(
         ...,
+        min_length=1,
         description="Dominant predicted category; classification taxonomy TBD",
     )
 
@@ -75,15 +94,45 @@ class PredictionMetricsSchema(BaseModel):
         ...,
         ge=0.0,
         le=1.0,
-        description="Mean prediction confidence",
     )
 
     mean_uncertainty: float | None = Field(
         default=None,
         ge=0.0,
         le=1.0,
-        description="Mean estimated prediction uncertainty",
     )
+
+    @field_validator("dominant_class")
+    @classmethod
+    def validate_dominant_class(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Dominant class cannot be empty")
+
+        return value
+
+    @field_validator("class_distribution")
+    @classmethod
+    def validate_class_distribution(cls, value):
+        for class_name, score in value.items():
+            if not class_name.strip():
+                raise ValueError("Class names cannot be empty")
+
+            if not isfinite(score) or not 0.0 <= score <= 1.0:
+                raise ValueError(
+                    "Class distribution values must be finite numbers between 0 and 1"
+                )
+
+        return value
+
+    @field_validator("mean_confidence", "mean_uncertainty")
+    @classmethod
+    def validate_finite_metrics(cls, value):
+        if value is not None and not isfinite(value):
+            raise ValueError("Prediction metrics must be finite numbers")
+
+        return value
 
 
 class StandardResponseEnvelope(BaseModel):
@@ -91,6 +140,7 @@ class StandardResponseEnvelope(BaseModel):
 
     status: str = Field(
         default="success",
+        min_length=1,
         description="Response status",
     )
 
@@ -110,9 +160,23 @@ class StandardResponseEnvelope(BaseModel):
         description="Validated response payload",
     )
 
+    @field_validator("status", "job_id")
+    @classmethod
+    def validate_non_empty_strings(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Value cannot be empty or whitespace")
+
+        return value
+
     @field_validator("timestamp")
     @classmethod
     def validate_timestamp_timezone(cls, value):
-        if value.tzinfo is None or value.utcoffset() != timezone.utc.utcoffset(value):
+        if (
+            value.tzinfo is None
+            or value.utcoffset() != timezone.utc.utcoffset(value)
+        ):
             raise ValueError("Timestamp must include a UTC timezone")
+
         return value

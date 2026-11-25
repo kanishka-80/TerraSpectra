@@ -1,7 +1,12 @@
-﻿from typing import Callable
+﻿
+from typing import Callable
 
 from backend.app.schemas.analysis import AnalysisRequestSchema
 from backend.app.services.mock_inference import generate_mock_prediction
+
+
+class InferenceError(Exception):
+    """Raised when the inference service cannot complete a prediction."""
 
 
 class InferenceService:
@@ -18,10 +23,8 @@ class InferenceService:
         self.predictor = predictor
 
     def predict(self, request: AnalysisRequestSchema) -> dict:
-        """
-        Execute prediction using the configured inference adapter.
-        """
-        return self.predictor(request)
+     """Execute prediction using the configured inference adapter."""
+     return self.predictor(request)
 
 
 inference_service = InferenceService()
