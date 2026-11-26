@@ -93,3 +93,106 @@ This endpoint currently uses a mock prediction service.
 The frontend must not interpret this response as a real crop-stress prediction or display it as an actual ML result.
 
 Actual inference functionality will be integrated separately when the ML service becomes available.
+
+
+---
+
+## Week 2 Day 5 — Geospatial Analysis Example
+
+### Endpoint
+
+POST /api/v1/predictions
+
+### Request
+
+```json
+{
+  "dataset_id": "DATASET_01",
+  "sensor_name": "AVIRIS-NG",
+  "scene_id": "SCENE_01",
+  "tile_id": "TILE_001",
+  "bounding_box": [73.85, 18.51, 73.86, 18.53],
+  "max_tiles": 1,
+  "include_uncertainty": false
+}
+```
+
+### Example Successful Response
+
+HTTP 200
+
+```json
+{
+  "status": "success",
+  "timestamp": "2026-11-30T12:24:03.927710Z",
+  "job_id": "example-job-id",
+  "data": {
+    "job_id": "example-job-id",
+    "prediction_type": "MOCK_ONLY",
+    "is_mock": true,
+    "message": "This is a simulated response. No ML model was executed.",
+    "input_summary": {
+      "dataset_id": "DATASET_01",
+      "sensor_name": "AVIRIS-NG",
+      "scene_id": "SCENE_01",
+      "tile_id": "TILE_001",
+      "bounding_box": [73.85, 18.51, 73.86, 18.53],
+      "max_tiles": 1,
+      "include_uncertainty": false
+    },
+    "inference_status": "simulated",
+    "request_context": {
+      "dataset_id": "DATASET_01",
+      "sensor_name": "AVIRIS-NG",
+      "scene_id": "SCENE_01",
+      "tile_id": "TILE_001",
+      "bounding_box": [73.85, 18.51, 73.86, 18.53],
+      "crs": "EPSG:4326",
+      "max_tiles": 1,
+      "include_uncertainty": false
+    }
+  }
+}
+```
+
+The timestamp and job identifier are illustrative.
+The dataset and spatial references are synthetic examples.
+
+### Invalid Tile Limit
+
+```json
+{
+  "max_tiles": 51
+}
+```
+
+Expected status: HTTP 422 with the default maximum of 50.
+
+### Unsupported CRS
+
+```json
+{
+  "crs": "EPSG:32643"
+}
+```
+
+Expected status: HTTP 422.
+
+### Unsupported Inline Raster Payload
+
+```json
+{
+  "raster_data": [[[0.1, 0.2]]]
+}
+```
+
+Expected status: HTTP 422.
+
+### Notes
+
+- Bounding boxes use EPSG:4326 longitude-latitude order.
+- The default requested tile limit is 50.
+- Unknown request fields are rejected.
+- Responses preserve effective request settings.
+- Mock responses do not contain actual disease predictions.
+- The proposed /api/v1/analyze endpoint is not yet available.

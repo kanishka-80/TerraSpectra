@@ -322,3 +322,68 @@ The inference service integration should satisfy the following:
 - Integration tests and documentation.
 
 **Overall status:** Backend currently supports mock prediction requests. Real ML inference integration is pending confirmation of the ML/data interface.
+
+
+---
+
+## Week 2 Day 5 — Geospatial Request Context
+
+The inference service now preserves the effective
+geospatial context of each validated analysis request.
+
+Implementation:
+
+backend/app/services/request_context.py
+
+The build_request_context function constructs a
+serializable dictionary containing request identifiers,
+bounding box, CRS, requested tile limit and uncertainty
+preference.
+
+The inference service adds this dictionary to the
+predictor result under the request_context key.
+
+### Service Responsibilities
+
+- Preserve the effective validated request configuration.
+- Execute the configured predictor once.
+- Preserve predictor result fields other than the
+  service-owned request_context key.
+- Avoid mutating the original predictor result dictionary.
+- Maintain explicit mock inference identification.
+
+### Predictor Responsibilities
+
+Future real predictors must return actual inference
+results and verified per-patch metadata according to
+the finalized ML and data pipeline contracts.
+
+Requested geospatial information must not be represented
+as verified source raster metadata.
+
+### Resource Limit Distinction
+
+max_tiles represents the requested tile count limit.
+
+It does not represent:
+
+- Model inference batch size
+- Number of generated patches
+- Number of classified pixels
+- Maximum allocated memory
+
+Actual processing constraints must be enforced during
+data retrieval and inference integration.
+
+### Current Readiness
+
+Mock inference: available.
+
+Real inference: not ready.
+
+Request context preservation: implemented and tested.
+
+Real per-patch metadata integration: pending.
+
+See geospatial_contract.md for the complete provisional
+geospatial request contract.

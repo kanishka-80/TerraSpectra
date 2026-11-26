@@ -1,4 +1,5 @@
-﻿from uuid import uuid4
+﻿
+from uuid import uuid4
 
 from backend.app.schemas.analysis import AnalysisRequestSchema
 
@@ -18,6 +19,7 @@ def generate_mock_prediction(request: AnalysisRequestSchema) -> dict:
         "input_summary": request.model_dump(
             mode="json",
             exclude_none=True,
+            exclude_unset=True,
         ),
         "inference_status": "simulated",
     }

@@ -18,10 +18,20 @@ def test_default_inference_service_uses_mock_adapter():
     assert result["prediction_type"] == "MOCK_ONLY"
     assert result["is_mock"] is True
     assert result["inference_status"] == "simulated"
+
     assert result["input_summary"] == request.model_dump(
         mode="json",
         exclude_none=True,
+        exclude_unset=True,
     )
+
+    # Default values remain available internally.
+    assert request.crs == "EPSG:4326"
+
+    # Unsubmitted defaults must not appear in the input summary.
+    assert "crs" not in result["input_summary"]
+    assert "max_tiles" not in result["input_summary"]
+
 
 
 def test_default_inference_service_generates_unique_job_ids():
@@ -35,6 +45,7 @@ def test_default_inference_service_generates_unique_job_ids():
     second_result = service.predict(request)
 
     assert first_result["job_id"] != second_result["job_id"]
+
 
 
 def test_custom_predictor_can_be_injected():
@@ -55,13 +66,34 @@ def test_custom_predictor_can_be_injected():
         received_requests.append(received_request)
         return expected_result
 
-    service = InferenceService(predictor=custom_predictor)
+    service = InferenceService(
+        predictor=custom_predictor,
+    )
 
     result = service.predict(request)
 
-    assert result == expected_result
+    # Verify that the original predictor output is preserved.
+    assert result == {
+        **expected_result,
+        "request_context": {
+            "dataset_id": "demo_dataset_001",
+            "sensor_name": None,
+            "scene_id": None,
+            "tile_id": None,
+            "bounding_box": None,
+            "crs": "EPSG:4326",
+            "max_tiles": request.max_tiles,
+            "include_uncertainty": True,
+        },
+    }
+
+    # Verify that the custom predictor received the request.
     assert len(received_requests) == 1
     assert received_requests[0] is request
+
+    # Verify that the original predictor output was not mutated.
+    assert "request_context" not in expected_result
+
 
 
 def test_custom_predictor_receives_original_request():
