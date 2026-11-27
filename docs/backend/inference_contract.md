@@ -387,3 +387,59 @@ Real per-patch metadata integration: pending.
 
 See geospatial_contract.md for the complete provisional
 geospatial request contract.
+
+
+---
+
+## Week 2 Day 6: Inference Observability
+
+The inference service records structured lifecycle events
+without changing the existing predictor interface.
+
+Supported events:
+
+- inference_started
+- inference_completed
+- inference_failed
+
+The service records execution duration using a
+monotonic performance counter.
+
+When available, successful inference logs preserve:
+
+- job_id
+- prediction_type
+- is_mock
+- inference_status
+
+These fields originate from the configured predictor.
+
+The service does not fabricate missing prediction
+metadata or model readiness information.
+
+Request correlation is propagated through ContextVar
+during HTTP request execution.
+
+Direct service calls outside an HTTP request may not
+contain a request ID.
+
+InferenceError continues to map to HTTP 503.
+
+Unexpected exceptions continue to map to HTTP 500
+through the global exception handler.
+
+Exception messages are not included in application
+inference lifecycle logs.
+
+The service continues to preserve the effective
+geospatial request context introduced during Day 5.
+
+The existing mock predictor remains the default.
+
+Real model execution, checkpoint verification,
+model-output validation and resource enforcement
+remain separate integration responsibilities.
+
+For the complete logging contract, see:
+
+[Logging Contract](logging_contract.md)

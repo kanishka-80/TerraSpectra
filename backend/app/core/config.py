@@ -1,5 +1,4 @@
-
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,6 +17,15 @@ class Settings(BaseSettings):
     # Geospatial Request Configuration
     DEFAULT_MAX_TILES: int = Field(default=50, ge=1)
     MAX_ALLOWED_TILES: int = Field(default=50, ge=1)
+
+    # Logging Configuration
+    LOG_LEVEL: Literal[
+        "DEBUG",
+        "INFO",
+        "WARNING",
+        "ERROR",
+        "CRITICAL",
+    ] = "INFO"
 
     @model_validator(mode="after")
     def validate_tile_limits(self):

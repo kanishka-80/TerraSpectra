@@ -1,15 +1,22 @@
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
 from backend.app.api.v1.predictions import router as predictions_router
+from backend.app.api.v1.system import router as system_router
 
 from backend.app.core.config import settings
+from backend.app.core.logging_config import configure_logging
+from backend.app.core.middleware import RequestLoggingMiddleware
+
 from backend.app.core.exceptions import (
     global_exception_handler,
     http_exception_handler,
     validation_exception_handler,
 )
-from backend.app.api.v1.system import router as system_router
+
+
+configure_logging()
 
 
 app = FastAPI(
@@ -19,10 +26,29 @@ app = FastAPI(
     description="Hyperspectral Crop Stress Intelligence Platform",
 )
 
-app.add_exception_handler(RequestValidationError, validation_exception_handler)
-app.add_exception_handler(StarletteHTTPException, http_exception_handler)
-app.add_exception_handler(Exception, global_exception_handler)
 
+# Request correlation and structured logging
+app.add_middleware(RequestLoggingMiddleware)
+
+
+# Exception handlers
+app.add_exception_handler(
+    RequestValidationError,
+    validation_exception_handler,
+)
+
+app.add_exception_handler(
+    StarletteHTTPException,
+    http_exception_handler,
+)
+
+app.add_exception_handler(
+    Exception,
+    global_exception_handler,
+)
+
+
+# API routers
 app.include_router(
     system_router,
     prefix=settings.API_PREFIX,
@@ -34,6 +60,7 @@ app.include_router(
     prefix=settings.API_PREFIX,
     tags=["Predictions"],
 )
+
 
 @app.get("/")
 def root():

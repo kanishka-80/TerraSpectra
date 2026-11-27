@@ -188,3 +188,86 @@ Owner: Kanishka
 
 Real model readiness and real data integration have not
 been established.
+
+
+---
+
+## Week 2 Day 6: Observability and Reliability Update
+
+### Completed Backend Work
+
+- Configurable structured JSON logging.
+- UTC log timestamps.
+- Application-specific logger namespace.
+- Duplicate logging handler prevention.
+- Server-generated request correlation IDs.
+- Request context propagation and restoration.
+- HTTP request lifecycle logging.
+- Inference lifecycle logging.
+- Request and job ID correlation.
+- Sanitized validation error responses.
+- HTTP 500 request ID preservation.
+- Controlled inference failure handling.
+- Automated concurrent request isolation tests.
+- Automated route and service integration tests.
+
+### Verification
+
+- Day 6 baseline: 110 passing tests.
+- Logging configuration tests added: 13.
+- Integration tests added: 17.
+- Current total: 140 passing tests.
+- Failed tests: 0.
+- Existing dependency warnings: 1.
+
+### Frontend Integration — Ritvik
+
+Pending confirmation:
+
+- Frontend consumption of X-Request-ID.
+- Cross-origin response header accessibility.
+- Handling of sanitized validation error details.
+- Error reporting using request and job identifiers.
+- Final prediction endpoint naming.
+- Final GeoJSON response mapping.
+
+### ML Integration — Harsh
+
+Pending confirmation:
+
+- Final trained checkpoint availability.
+- Verified model readiness.
+- Final prediction metadata contract.
+- Confirmed class labels.
+- Model-output validation requirements.
+- Safe handling of predictor metadata in logs.
+- Real inference execution and performance testing.
+
+### Data Pipeline Integration — Khushi
+
+Pending confirmation:
+
+- Final scene, tile and patch identifiers.
+- Storage reference resolution.
+- Source CRS and coordinate transformations.
+- Raster retrieval and patch-provider integration.
+- Actual tile and patch resource enforcement.
+
+### Backend Follow-up — Kanishka
+
+- Verify CORS response header exposure.
+- Generalize route-template identification as needed.
+- Review logging stream lifecycle under pytest.
+- Review external server log sanitization.
+- Confirm production logging and retention requirements.
+- Implement HTTP request body-size protection.
+- Enforce actual raster and patch processing limits.
+- Integrate and validate the real predictor.
+
+### Current Readiness
+
+Backend mock inference and application observability
+are verified through the local automated test suite.
+
+Real model inference and production readiness
+remain unverified.
