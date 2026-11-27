@@ -8,6 +8,7 @@ from backend.app.api.v1.system import router as system_router
 from backend.app.core.config import settings
 from backend.app.core.logging_config import configure_logging
 from backend.app.core.middleware import RequestLoggingMiddleware
+from backend.app.core.lifespan import lifespan
 
 from backend.app.core.exceptions import (
     global_exception_handler,
@@ -24,6 +25,7 @@ app = FastAPI(
     version=settings.APP_VERSION,
     debug=settings.DEBUG,
     description="Hyperspectral Crop Stress Intelligence Platform",
+    lifespan=lifespan
 )
 
 
