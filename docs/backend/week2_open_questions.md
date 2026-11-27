@@ -604,3 +604,246 @@ to bypass unresolved integration requirements.
 
 Final contract approval, real-data integration
 and production readiness remain pending.
+
+---
+
+## Week 3 Day 1 - Integration Review Update
+
+### 1. Update Purpose
+
+This section records the latest Week 3 backend
+integration findings while preserving the historical
+Week 2 open questions and implementation records.
+
+The Week 2 backend implementation has been merged
+into main through Pull Request #9.
+
+The Week 3 review establishes a provisional integration
+baseline rather than a finalized cross-team contract.
+
+### 2. Reviewed Branch Baseline
+
+| Component | Branch | Reviewed Commit |
+|---|---|---|
+| Backend | Kanishka | 3f2da23 |
+| ML Engineering | Harsh | 4d5cc6b |
+| Data Engineering | khushi | 4f7ebf8 |
+| Frontend | Ritik | 1be8e2b |
+
+No additional branch merges were performed during
+the Week 3 Day 1 review.
+
+### 3. Backend Baseline Verification
+
+The existing backend baseline was verified using
+the following checks:
+
+- Python version: 3.12.10.
+- Python compilation: Passed.
+- Automated tests: 140 passed.
+- Failed tests: 0.
+- Dependency warnings: 1.
+- Dependency consistency: No broken requirements.
+- Default inference mode: Mock.
+- Real inference readiness: False.
+
+These results apply to the existing backend
+environment and do not establish unified ML,
+data and backend integration.
+
+### 4. Updated Model Integration Findings
+
+| Requirement | Week 3 Finding | Status |
+|---|---|---|
+| Selected architecture | TerraSpectra3DCNN | Provisional |
+| Patch dimensions | 9x9 in latest selected configurations | Partially resolved |
+| Patch stride | 8 | Configured |
+| Data input layout | NCHW | Configuration aligned |
+| Model input layout | NCDHW | Adaptation utility available |
+| Input dtype | float32 | Configuration aligned |
+| Minimum spectral depth | 8 | Configured |
+| Exact spectral depth | Unavailable | Blocked |
+| Normalization | Training per-band standardization | Artifact verification pending |
+| PCA | Compatibility unconfirmed | Pending |
+| Inference batch size | 8 | Enforcement pending |
+| Class mapping | Healthy and stressed | Provisional |
+| Trained checkpoint | Unavailable | Blocked |
+
+The benchmark spectral depth of 64 must not be
+interpreted as the final approved band count.
+
+The offline dataset preparation script still defaults
+to 16x16 patches despite the updated 9x9 configuration.
+
+Earlier ML configuration values also require
+reconciliation with the selected model configuration.
+
+### 5. Updated Data Pipeline Findings
+
+The reviewed data implementation provides:
+
+- Raster reading and window-based retrieval utilities.
+- Source CRS and affine transformation preservation.
+- Spatial patch extraction.
+- Metadata-preserving patch batch preparation.
+- Saved normalization artifact loading.
+- Optional saved PCA transformation.
+- DataLoader integration.
+- Dataset registry and manifest documentation.
+
+The following dependencies remain unresolved:
+
+- Verified real hyperspectral dataset.
+- Confirmed spectral band indices and wavelengths.
+- Verified ground truth mapping.
+- Compatible fitted preprocessing artifacts.
+- Approved invalid-value handling policy.
+- Production API request-to-patch provider.
+- Stable scene, tile and patch identifiers.
+- Verified geospatial coordinate transformations.
+- Actual raster and patch retrieval limits.
+
+The latest documented full data pipeline test result
+was 139 passed, 1 skipped and 4 subtests passed
+on December 11, 2026.
+
+This result predates the December 16 and December 17
+integration changes.
+
+The latest combined ML and data implementation
+has not been independently verified by the backend.
+
+### 6. Updated Backend Integration Findings
+
+The reviewed ML adapter provides model loading
+and structured prediction interfaces.
+
+However, the active FastAPI application is not
+connected to the real predictor.
+
+The reviewed ML adapter currently extracts:
+
+- dataset_id
+- sensor_name
+- bounding_box
+- include_uncertainty
+
+The following validated backend request fields
+are not forwarded to the patch provider:
+
+- scene_id
+- tile_id
+- crs
+- max_tiles
+
+The Week 3 integration must preserve all required
+validated request fields and enforce resource
+constraints during actual processing.
+
+Additional backend requirements include:
+
+- Configured application startup lifecycle.
+- Accurate active predictor readiness.
+- Explicit mock and real inference provenance.
+- Trusted checkpoint loading.
+- Model input and prediction output validation.
+- Controlled ML exception translation.
+- Actual tile and total patch limits.
+- Bounded inference execution.
+- Geospatial response formatting.
+- Unified end-to-end integration tests.
+
+### 7. Updated Frontend Compatibility Findings
+
+| Responsibility | Current Backend | Proposed Frontend |
+|---|---|---|
+| Prediction | /api/v1/predictions | /api/v1/analyze |
+| System status | /api/v1/status | /api/v1/system/status |
+| Job polling | Not implemented | /api/v1/jobs/{job_id} |
+
+Additional compatibility requirements include:
+
+- Final readiness response structure.
+- Explicit mock response identification.
+- GeoJSON prediction feature mapping.
+- Confidence and uncertainty semantics.
+- Error code field compatibility.
+- Browser CORS configuration.
+- X-Request-ID header exposure.
+- Optional artifact representation.
+- Synchronous or asynchronous execution agreement.
+
+These requirements remain subject to frontend
+and backend confirmation.
+
+### 8. Consolidated Integration Dependencies
+
+| Dependency | Proposed Owner | Status |
+|---|---|---|
+| Approved trained checkpoint | Harsh | Blocked |
+| Exact model input contract | Harsh | Awaiting confirmation |
+| Verified dataset and labels | Khushi | Blocked |
+| Approved preprocessing artifacts | Harsh and Khushi | Blocked |
+| API-driven patch provider | Khushi and Kanishka | Blocked |
+| Model loading lifecycle | Kanishka | Planned |
+| Actual resource enforcement | Kanishka | Planned |
+| Geospatial metadata contract | Khushi and Kanishka | Pending |
+| Frontend API contract | Ritvik and Kanishka | Pending |
+| Unified runtime environment | Technical team | Pending |
+| End-to-end verification | Technical team | Pending |
+
+Ownership assignments are proposed and remain
+subject to team confirmation.
+
+### 9. Cross-Team Confirmation Status
+
+| Stakeholder | Required Confirmation | Status |
+|---|---|---|
+| Harsh | Model, checkpoint, input and output contract | Awaiting reply |
+| Khushi | Dataset, preprocessing and patch provider | Awaiting reply |
+| Ritvik | Frontend API and visualization contract | Awaiting reply |
+| Kanishka | Backend integration design | Provisional |
+
+No final cross-team approval has been recorded.
+
+Independent backend development may proceed while
+these confirmations remain pending.
+
+### 10. Week 3 Documentation References
+
+The detailed Week 3 integration contract and active
+blocker register are maintained in:
+
+- [Week 3 Model Integration Contract](week3_model_contract.md)
+- [Week 3 Integration Blocker Register](week3_integration_blockers.md)
+
+The Week 2 open questions remain historical records.
+
+New integration decisions, blocker resolution
+evidence and stakeholder confirmations should be
+recorded in the Week 3 documentation.
+
+### 11. Scientific and Operational Safeguards
+
+The backend must continue to:
+
+- Preserve explicit mock inference identification.
+- Reject incompatible model inputs.
+- Avoid invented spectral band counts.
+- Avoid invented class mappings.
+- Avoid fabricated geospatial coordinates.
+- Load only trusted model artifacts.
+- Preserve request correlation.
+- Enforce approved processing limits.
+- Distinguish synthetic software verification from
+  real-data scientific validation.
+
+The provisional healthy and stressed classes
+must not be represented as confirmed disease
+diagnoses or pesticide recommendations.
+
+Real inference readiness remains false until the
+required model, data, preprocessing and provider
+dependencies have been verified.
+
+Production readiness has not been established.
