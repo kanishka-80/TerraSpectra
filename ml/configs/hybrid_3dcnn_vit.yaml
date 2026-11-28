@@ -123,3 +123,15 @@ experiment:
   logging:
     log_interval_steps: 10
     log_dir: "ml/artifacts/logs"
+
+# ============================================================================
+# H. DAY 19 SHARED TRAINING ENTRYPOINT OVERRIDES (4 GB VRAM CALIBRATED)
+# ============================================================================
+training_overrides:
+  training:
+    batch_size: 8
+  checkpointing:
+    checkpoint_dir: "outputs/experiments/hybrid/checkpoints"
+  logging:
+    run_id: "hybrid_3dcnn_vit"
+    output_dir: "outputs/experiments/hybrid/logs"

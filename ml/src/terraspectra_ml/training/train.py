@@ -13,6 +13,7 @@ from torch.optim import Adam, AdamW, Optimizer
 import yaml
 
 from terraspectra_ml.models.cnn3d import TerraSpectra3DCNN
+from terraspectra_ml.models.hybrid import TerraSpectraHybridCNNViT
 from terraspectra_ml.models.vit import TerraSpectraViT
 from terraspectra_ml.models.input_contract import resolve_target_device
 from terraspectra_ml.training.engine import train_one_epoch, validate_one_epoch
@@ -230,6 +231,7 @@ def main(
     val_loader: Optional[Iterable[Any]] = None,
     model_type: str = "3dcnn",
     vit_config_path: str | Path = "ml/configs/vit.yaml",
+    hybrid_config_path: str | Path = "ml/configs/hybrid_3dcnn_vit.yaml",
     resume_from: Optional[str | Path] = None,
 ) -> Dict[str, Any]:
     """CLI/programmatic entry point for TerraSpectra 3D-CNN and standalone ViT training."""
@@ -257,8 +259,19 @@ def main(
             vit_config_path=vit_config_path,
             classes_config_path=classes_config_path,
         )
+    elif normalized_model == "hybrid":
+        with open(hybrid_config_path, "r", encoding="utf-8") as hf:
+            hybrid_raw = yaml.safe_load(hf) or {}
+        if "training_overrides" in hybrid_raw:
+            training_cfg = _deep_merge_dicts(training_cfg, hybrid_raw["training_overrides"])
+        model = TerraSpectraHybridCNNViT.from_configs(
+            hybrid_config_path=hybrid_config_path,
+            model_config_path=model_config_path,
+            vit_config_path=vit_config_path,
+            classes_config_path=classes_config_path,
+        )
     else:
-        raise ValueError(f"Unsupported model_type '{model_type}'. Expected '3dcnn' or 'vit'.")
+        raise ValueError(f"Unsupported model_type '{model_type}'. Expected '3dcnn', 'vit', or 'hybrid'.")
 
     return run_training(
         training_cfg=training_cfg,
