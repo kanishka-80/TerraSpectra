@@ -826,3 +826,97 @@ artifacts and injected model objects.
 They do not establish real trained model inference readiness.
 
 No ML or dataset dependency blockers are closed by this update.
+
+---
+
+## Week 3 Day 3 - Blocker Status Update
+
+### Verified Backend Progress
+
+The prediction execution architecture, predictor
+interface, inference mode selection, application-owned
+adapter integration, output validation and controlled
+exception handling have been implemented.
+
+Automated API integration tests verify the synthetic
+execution path and controlled failure behavior.
+
+### Updated Backend Blockers
+
+| Blocker ID | Updated Status | Evidence |
+|---|---|---|
+| W3-BE01 | PARTIALLY RESOLVED | Adapter lifecycle and synthetic execution verified |
+| W3-BE02 | PARTIALLY RESOLVED | Readiness and authorization gates verified |
+| W3-BE03 | PARTIALLY RESOLVED | Model-mode route connected to synthetic executor |
+| W3-BE04 | PARTIALLY RESOLVED | Output schema and runtime validation implemented |
+| W3-BE05 | PARTIALLY RESOLVED | Complete backend request propagation verified |
+| W3-BE13 | PARTIALLY RESOLVED | Controlled exception translation verified |
+| W3-BE14 | PARTIALLY RESOLVED | Synthetic API integration verified |
+
+### Remaining Backend Work
+
+W3-BE03 remains dependent on the approved trained
+checkpoint and actual prediction executor.
+
+W3-BE04 remains dependent on the final ML output
+contract, class mapping and scientific validation.
+
+W3-BE05 remains dependent on actual provider
+consumption of the complete request context.
+
+W3-BE13 remains dependent on registration of
+confirmed ML exception classes.
+
+W3-BE14 remains dependent on a unified real-data
+and trained-model integration test.
+
+### Unresolved ML and Data Dependencies
+
+The Day 3 implementation does not close blockers
+related to:
+
+- Trained checkpoint availability.
+- Exact spectral input dimensions.
+- Confirmed class taxonomy.
+- Checkpoint compatibility and provenance.
+- Approved preprocessing artifacts.
+- Verified ground-truth mapping.
+- Concrete data provider implementation.
+- Real scene and tile metadata.
+- Spatial coordinate transformation.
+
+### Unresolved Frontend Dependencies
+
+Frontend endpoint alignment, readiness response
+mapping, prediction feature conversion, error
+contract alignment and live browser verification
+remain pending cross-team confirmation.
+
+### Verification Evidence
+
+- Backend tests before Day 3: 166
+- New Day 3 test cases: 95
+- Complete backend regression: 261 passed
+- New route integration tests: 18 passed
+- Combined integration regression: 76 passed
+- Failed tests: 0
+- Existing warnings: 1
+
+### Production Readiness
+
+Production inference remains disabled.
+
+Synthetic test authorization must not be treated
+as production model approval.
+
+No ML or data blocker is marked resolved solely
+because the backend synthetic integration tests
+have passed.
+
+### Next Priority
+
+Week 3 Day 4 will address bounded tile inference,
+execution limits and job workflow requirements.
+
+Actual inference limits must be coordinated with
+the ML and data pipeline teams.

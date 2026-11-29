@@ -495,3 +495,112 @@ pending.
 See [Model Lifecycle](model_lifecycle.md) for configuration,
 runtime states, API examples, verification results, and
 operational limitations.
+
+---
+
+## Week 3 Day 3 - Prediction Execution Integration
+
+### Implementation Status
+
+The backend prediction route now supports explicit
+inference mode selection and application-owned
+adapter execution.
+
+The current integration has been verified with
+synthetic predictors and temporary test artifacts.
+
+Production ML inference remains disabled.
+
+### Prediction Execution Contract
+
+The prediction endpoint remains:
+
+POST /api/v1/predictions
+
+The route delegates prediction execution to
+InferenceService.
+
+The model-mode execution path requires:
+
+- Completed application startup.
+- Explicit model inference mode.
+- Application-owned ModelAdapter.
+- Initialized model object.
+- Configured prediction executor.
+- Explicit execution authorization.
+
+Automatic mock fallback is prohibited.
+
+### Request Propagation
+
+The complete validated AnalysisRequestSchema is
+forwarded to the configured predictor.
+
+The response preserves dataset, sensor, scene,
+tile, bounding box, CRS, tile limit and uncertainty
+request context.
+
+Actual downstream ML provider consumption of
+these fields remains pending integration.
+
+### Output Validation
+
+API-bound prediction outputs undergo identity,
+provenance, numerical, schema and serialization
+validation.
+
+Mock, synthetic and model prediction identities
+remain distinguishable.
+
+The existing mock response envelope is preserved.
+
+The provisional model response schema does not
+establish scientific accuracy or checkpoint trust.
+
+### Controlled Failure Handling
+
+The backend defines controlled inference exceptions
+for unavailable models, execution failures, provider
+failures and invalid prediction outputs.
+
+Expected registered execution failures return
+HTTP 503.
+
+Unexpected internal failures return sanitized
+HTTP 500 responses.
+
+Invalid API requests return HTTP 422.
+
+Request IDs remain available in the tested
+success and failure responses.
+
+### Automated Verification
+
+- New Day 3 automated test cases: 95
+- Adapter route integration tests: 18 passed
+- Combined integration regression: 76 passed
+- Complete backend regression: 261 passed
+- Failed tests: 0
+- Existing warning: 1
+- Full regression duration: 2.95 seconds
+
+The verified execution path uses synthetic
+executors, not an approved trained ML checkpoint.
+
+### Remaining Dependencies
+
+Actual model execution remains dependent on:
+
+- Approved trained checkpoint.
+- Verified model configuration.
+- Confirmed preprocessing artifacts.
+- Approved bounded data provider.
+- Final class mapping.
+- Actual ML exception registration.
+- Verified geospatial metadata.
+- Frontend contract confirmation.
+- Execution limits and resource controls.
+
+See [Prediction Execution](prediction_execution.md)
+for the detailed Day 3 backend architecture and
+verification scope.
