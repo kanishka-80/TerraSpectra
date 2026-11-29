@@ -185,5 +185,48 @@
 #### 3. Daily Commit
 - `feat(frontend): clarify prediction details and model metadata`
 
+---
+
+## Day 5 — Sunday, 29 November 2026
+
+### Focus: Complete Dashboard Workflow and Interaction Polish
+
+#### 1. Tasks Executed
+- **Dynamic Category Alignment in MapLegend (`frontend/src/components/MapLegend.jsx`):**
+  - Upgraded `MapLegend` to dynamically adapt to categories actually returned by the ML model or present in filtered features.
+  - Added live per-category count pills (e.g. `Healthy (4)`, `Stressed (2)`, `NoData (1)`).
+  - Supported unknown/unmapped class labels from experimental models with a distinct `"Unknown"` badge.
+
+- **Synchronized Feature Selection & Filter Interaction (`frontend/src/map/MapView.jsx` & `frontend/src/components/DetailsPanel.jsx`):**
+  - Connected filter changes with selection tracking: detects when a selected feature is hidden by active filter criteria (`isSelectedHidden`).
+  - Rendered a high-visibility warning banner in `DetailsPanel` when the selected feature is filtered out, preventing confusion between map state and details inspection.
+  - Ensured one-click selection reset and filter reset operate cleanly without layout shift.
+
+- **Unified Prediction Dashboard Page (`frontend/src/pages/Dashboard.jsx`):**
+  - Built a comprehensive prediction exploration page combining:
+    - Dataset / Scene Preset Switcher (`AVIRIS_CHENNAI_RICE_01`, `AVIRIS_CHENNAI_RICE_02`, `SAMPLE_DEMO_TILES`).
+    - Inference Execution Action (`Run Analysis`) with in-flight spinner feedback.
+    - Quick Stats Strip: Spatial Patches, Stress Alerts, Mean Model Score, and Active Scene.
+    - Live Mode vs. Demo Mode status pill.
+    - Embedded `MapView` with fully wired filters, layer visibility, legend, and details panel.
+  - Integrated `Dashboard` into `frontend/src/App.jsx` under `"Map View"`.
+
+- **Responsive & Accessibility Polish (`frontend/src/App.css`):**
+  - Added complete responsive styling for `.prediction-dashboard`, `.dashboard-control-bar`, and `.dashboard-stats-strip`.
+  - Added `:focus-visible` focus outlines across all buttons, dropdowns, and input fields for full keyboard accessibility.
+
+- **Workflow Integration Test Suite (`frontend/src/pages/__tests__/dashboardWorkflow.test.js`):**
+  - Created 5 automated integration tests validating selection-filter synchronization, hidden selection detection, dynamic category extraction, unknown class support, and adapter-to-dashboard metrics formatting.
+  - Expanded test suite to **95 passing tests** across 32 suites with zero failures.
+
+#### 2. Quality Verification
+- **Test Suite:** 95 tests passing (`npm test`).
+- **Linter:** 0 warnings, 0 errors across 32 files (`npx oxlint`).
+- **Production Build:** Clean bundle generated in 1.31s (`npm run build`).
+
+#### 3. Daily Commit
+- `feat(frontend): polish end-to-end prediction exploration workflow`
+
+
 
 

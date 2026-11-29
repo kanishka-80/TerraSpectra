@@ -40,6 +40,7 @@ export function DetailsPanel({
   onResetSelection,
   isDemo = true,
   sceneSummary = null,
+  isSelectedHidden = false,
 }) {
   if (!selectedFeature) {
     return (
@@ -135,6 +136,14 @@ export function DetailsPanel({
           </button>
         )}
       </div>
+
+      {/* Filter Hidden Warning Banner */}
+      {isSelectedHidden && (
+        <div className="selection-hidden-warning" role="alert">
+          <AlertTriangle size={14} />
+          <span>Feature is currently hidden by active map filters.</span>
+        </div>
+      )}
 
       {/* Provenance Notice Banner */}
       <div className={`details-mock-banner ${provenance.badgeClass}`} role="note">

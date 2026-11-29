@@ -12,6 +12,7 @@ import { usePrediction } from "./hooks/usePrediction.js";
 import DiseaseAnalysis from "./pages/DiseaseAnalysis.jsx";
 import ScanHistory from "./pages/ScanHistory.jsx";
 import SettingsPage from "./pages/Settings.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
 import MapView from "./map/MapView.jsx";
 
 const navItems = [
@@ -2313,7 +2314,7 @@ function App() {
             : activePage === "Crop Scanner"
               ? renderScanner()
               : activePage === "Map View"
-                ? <MapView isDemo={true} />
+                ? <Dashboard />
                 : activePage === "About"
                 ? renderAbout()
                 : activePage === "Disease Analysis"

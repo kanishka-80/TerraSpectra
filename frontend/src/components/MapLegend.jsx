@@ -1,14 +1,15 @@
 /**
- * TerraSpectra — MapLegend Component (Day 3 / Day 5 Deliverable)
+ * TerraSpectra — MapLegend Component (Week 3 Refined)
  *
- * Displays color-coded prediction layer categories aligned with the ML contract.
+ * Week 3 Day 5 Deliverable
  *
- * Confirmed Categories (Harsh - ml/configs/classes.yaml):
- *   • Healthy: Normal spectral reflectance
- *   • Stressed (Alert): Physiological stress anomaly
- *   • NoData / Masked: Masked background or cloud
- *
- * Clearly marks provisional demo categories with a distinct badge.
+ * Displays color-coded prediction layer categories dynamically aligned with
+ * categories actually returned by the ML model / API:
+ *   • Confirmed Categories (Healthy, Stressed Alert, NoData)
+ *   • Unmapped / Unknown Categories returned by experimental models
+ *   • Real-time visible feature count per category
+ *   • Active layer counter
+ *   • Clear distinction between sample demo data and real model predictions
  */
 
 import {
@@ -16,27 +17,32 @@ import {
   CONFIRMED_CLASSES,
 } from "../types/prediction.js";
 
-export function MapLegend({
+export default function MapLegend({
   isDemo = true,
   visibleCategories = null,
+  categoryCounts = {},
   activeLayerCount = 1,
 }) {
   // Primary confirmed classes
-  const confirmedList = [
+  const defaultList = [
     CONFIRMED_CLASSES.HEALTHY,
     CONFIRMED_CLASSES.STRESSED,
     CONFIRMED_CLASSES.NODATA,
   ];
 
-  // If in demo mode, include provisional categories
-  const categoryKeys = isDemo
-    ? [...confirmedList, "demo", "uncertain"]
-    : confirmedList;
+  if (isDemo) {
+    defaultList.push("demo", "uncertain");
+  }
 
-  // Filter if caller provided a subset of visible categories
-  const displayKeys = visibleCategories
-    ? categoryKeys.filter((k) => visibleCategories.includes(k))
-    : categoryKeys;
+  // Combine default categories with any dynamically discovered categories from API
+  const allKnownSet = new Set(defaultList);
+  if (Array.isArray(visibleCategories)) {
+    visibleCategories.forEach((c) => {
+      if (c) allKnownSet.add(c.toLowerCase());
+    });
+  }
+
+  const categoryKeys = Array.from(allKnownSet);
 
   return (
     <aside className="map-legend" aria-label="Map Legend">
@@ -53,8 +59,19 @@ export function MapLegend({
       </div>
 
       <div className="map-legend-items" role="list">
-        {displayKeys.map((key) => {
-          const meta = CLASS_METADATA[key] || CLASS_METADATA.demo;
+        {categoryKeys.map((key) => {
+          const lower = key.toLowerCase();
+          const meta = CLASS_METADATA[lower] || {
+            id: 999,
+            name: key,
+            hex: "#8c96a0",
+            isAlert: false,
+            isProvisional: true,
+            isUnknown: true,
+          };
+
+          const count = typeof categoryCounts[lower] === "number" ? categoryCounts[lower] : null;
+
           return (
             <div key={key} className="legend-item" role="listitem">
               <span
@@ -64,13 +81,26 @@ export function MapLegend({
               />
 
               <div className="legend-item-info">
-                <span className="legend-item-label">{meta.name}</span>
+                <span className="legend-item-label">
+                  {meta.name}
+                  {count !== null && (
+                    <span className="legend-item-count" title={`${count} visible`}>
+                      ({count})
+                    </span>
+                  )}
+                </span>
+
                 {meta.isAlert && (
                   <span className="alert-pill" title="Early stress alert">
                     Alert
                   </span>
                 )}
-                {meta.isProvisional && (
+                {meta.isUnknown && (
+                  <span className="provisional-pill" title="Unrecognized class from model output">
+                    Unknown
+                  </span>
+                )}
+                {meta.isProvisional && !meta.isUnknown && (
                   <span className="provisional-pill" title="Provisional category awaiting ML confirmation">
                     Provisional
                   </span>
@@ -92,5 +122,3 @@ export function MapLegend({
     </aside>
   );
 }
-
-export default MapLegend;

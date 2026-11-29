@@ -108,6 +108,31 @@ export default function MapView({
     };
   }, [counts]);
 
+  // Check if the currently selected feature is hidden by active filter criteria
+  const isSelectedHidden = useMemo(() => {
+    if (!selectedFeature) return false;
+    const sId = selectedFeature.stableId || selectedFeature.id;
+    return !filteredFeatures.some(
+      (f) =>
+        f.id === sId ||
+        f.stableId === sId ||
+        f.properties?.tile_id === sId ||
+        f.properties?.feature_id === sId
+    );
+  }, [selectedFeature, filteredFeatures]);
+
+  // Compute category counts for MapLegend based on active filtered features
+  const categoryCounts = useMemo(() => {
+    const cCounts = {};
+    for (const f of filteredFeatures) {
+      const cls = (f.className || f.properties?.class || "").toLowerCase();
+      if (cls) {
+        cCounts[cls] = (cCounts[cls] || 0) + 1;
+      }
+    }
+    return cCounts;
+  }, [filteredFeatures]);
+
   // Compute Deck.gl layers dynamically based on visibility, selection, and filtered features
   const layers = useMemo(() => {
     if (filteredFeatures.length === 0) return [];
@@ -322,6 +347,8 @@ export default function MapView({
         <MapLegend
           isDemo={isDemo}
           activeLayerCount={activeLayerCount}
+          visibleCategories={availableClasses}
+          categoryCounts={categoryCounts}
         />
 
         <DetailsPanel
@@ -329,6 +356,7 @@ export default function MapView({
           onResetSelection={resetSelection}
           isDemo={isDemo}
           sceneSummary={sceneSummary}
+          isSelectedHidden={isSelectedHidden}
         />
       </div>
     </div>
