@@ -403,3 +403,15 @@
 - **Smoke Test, Checkpoints & Inference Consistency:** Executed 3-epoch synthetic software integration test on `cuda` (RTX 3050): `329,710` parameters, `4.566 s` total runtime, `32.32 MB` peak allocated CUDA VRAM (`56.00 MB` reserved), finite train/val losses (`best_val_loss = 0.595649`), verified checkpoint save/load (`restored_epoch = 1`), and exact `eval()` inference consistency (`inference_max_abs_diff = 0.0`).
 - **Tests & Documentation:** Added `ml/tests/test_hybrid_integration.py` and executed `python -m unittest discover -s ml/tests -v` -> **`Ran 59 tests in 7.199s` — `OK`**. Documented the `16x16` even-patch vs. `9x9`/`13x13` odd-patch contract mismatch in `docs/ml/week3_data_contract_issues.md` and created `docs/ml/week3_hybrid_integration_report.md`.
 - **Day 20 Readiness:** `3dcnn`, `vit`, and `hybrid` are unified behind the shared training/evaluation pipeline; real scientific training remains gated on Khushi's dataset, band, patch-size, and label confirmation.
+
+---
+
+## Day 20 — Model Comparison, Evaluation & Results Documentation (2026-11-30)
+- **Branch & Prerequisite Check:** Verified branch `Harsh` synced with `origin/Harsh` @ `e1581eb` (Day 19 hybrid pipeline integration verified), checked `origin/khushi` @ `1fc85d8` confirming dataset/labels remain `UNCONFIRMED` (`confirmed: false`), and kept root `README.md` untouched.
+- **Multi-Model Evaluation & Comparison Workflow:** Extended `ml/scripts/evaluate.py` with `--model-type {3dcnn,vit,hybrid}`, `build_model_by_type()`, `benchmark_model_inference()`, and `compare_models_on_loader()`, reusing `compute_classification_metrics()`, `build_evaluation_report()`, and `export_evaluation_report()` for identical-batch sequential evaluation.
+- **Controlled Comparison Benchmark (RTX 3050 CUDA, `[8, 1, 64, 9, 9]`):**
+  - `3dcnn`: `24,682` params (`96.41 KB`), `2.540 ± 0.179 ms` inference, `11.23 MB` peak allocated VRAM (`24.00 MB` reserved).
+  - `vit`: `271,362` params (`1,060.01 KB`), `4.292 ± 0.402 ms` inference, `11.17 MB` peak allocated VRAM (`24.00 MB` reserved).
+  - `hybrid`: `329,710` params (`1,287.93 KB`), `8.410 ± 0.531 ms` inference, `12.40 MB` peak allocated VRAM (`26.00 MB` reserved).
+  - Real dataset Accuracy / Macro-F1 / Precision / Recall documented as `UNAVAILABLE` (blocked on unconfirmed dataset/labels).
+- **Tests & Documentation:** Added `ml/tests/test_model_comparison.py`, ran `python -m unittest discover -s ml/tests -v` -> **`Ran 61 tests in 18.105s` — `OK`**, exported comparison artifacts under `outputs/experiments/week3_comparison/`, and created `docs/ml/week3_results.md`.
