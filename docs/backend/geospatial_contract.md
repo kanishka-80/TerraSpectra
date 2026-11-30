@@ -321,3 +321,20 @@ Real data and ML integration remain pending.
 
 This contract is provisional until confirmed by the
 frontend and ML team members.
+
+## Week 3 Day 5 - Geospatial Response Formatting
+
+The backend now provides structured metadata, prediction
+metrics and GeoJSON Point features for validated model-shaped
+prediction responses.
+
+Geometry requires explicitly verified EPSG:4326 coordinates.
+Missing or unverified coordinates produce null geometry.
+
+Existing prediction fields and simulated responses remain
+backward compatible.
+
+See geospatial_response.md for the response contract,
+verification results and remaining integration limitations.
+
+Verification: 32 new tests and 308 total backend tests passed.

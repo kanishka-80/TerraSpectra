@@ -1,4 +1,5 @@
-﻿from time import perf_counter
+﻿
+from time import perf_counter
 from typing import Literal
 
 from backend.app.core.logging_config import get_logger
@@ -7,12 +8,21 @@ from backend.app.services.inference_exceptions import (
     InferenceError,
     PredictionOutputError,
 )
-from backend.app.services.mock_inference import generate_mock_prediction
+from backend.app.services.mock_inference import (
+    generate_mock_prediction,
+)
 from backend.app.services.output_validator import (
     validate_prediction_output,
 )
-from backend.app.services.predictor_protocol import ModelPredictor
-from backend.app.services.request_context import build_request_context
+from backend.app.services.predictor_protocol import (
+    ModelPredictor,
+)
+from backend.app.services.request_context import (
+    build_request_context,
+)
+from backend.app.services.result_formatter import (
+    format_prediction_result,
+)
 
 
 logger = get_logger("inference")
@@ -25,8 +35,8 @@ class InferenceService:
     Coordinate prediction execution through an explicitly
     configured inference mode and replaceable predictor.
 
-    Model mode requires an explicitly supplied predictor
-    and never falls back automatically to mock inference.
+    Model mode never falls back automatically to mock
+    inference.
     """
 
     def __init__(
@@ -73,8 +83,9 @@ class InferenceService:
         request: AnalysisRequestSchema,
     ) -> dict:
         """
-        Execute the configured predictor, validate output,
-        preserve request context and record lifecycle events.
+        Execute inference, validate output, preserve request
+        context, format geospatial results and record
+        lifecycle events.
         """
 
         start_time = perf_counter()
@@ -87,7 +98,9 @@ class InferenceService:
         )
 
         try:
-            request_context = build_request_context(request)
+            request_context = build_request_context(
+                request
+            )
 
             result = self.predictor(request)
 
@@ -103,6 +116,16 @@ class InferenceService:
 
             if self.validate_output:
                 try:
+                    validate_prediction_output(
+                        response,
+                        self.mode,
+                    )
+
+                    response = format_prediction_result(
+                        response,
+                        request,
+                    )
+
                     validate_prediction_output(
                         response,
                         self.mode,
