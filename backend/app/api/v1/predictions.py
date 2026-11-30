@@ -1,14 +1,29 @@
-﻿from datetime import datetime, timezone
+﻿
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Request,
+)
 
 from backend.app.core.config import settings
+
+from backend.app.core.execution_readiness import (
+    bounded_model_execution_available,
+)
+
 from backend.app.schemas.analysis import (
     AnalysisRequestSchema,
     StandardResponseEnvelope,
 )
+
+from backend.app.services.bounded_predictor import (
+    BoundedPredictor,
+)
+
 from backend.app.services.inference_service import (
-    InferenceError,
     InferenceService,
     inference_service,
 )
@@ -21,23 +36,24 @@ def get_inference_service(
     http_request: Request,
 ) -> InferenceService:
     """
-    Resolve the active inference service using
-    application-owned runtime state.
+    Resolve the appropriate inference service.
 
-    Model mode fails closed unless all required
-    readiness conditions are satisfied.
+    Mock execution remains available by default.
+
+    Model execution requires initialized application
+    resources, explicit authorization and a bounded
+    model executor.
     """
 
     runtime = http_request.app.state
 
-    startup_completed = getattr(
-        runtime,
-        "startup_completed",
-        False,
+    startup_completed = (
+        getattr(runtime, "startup_completed", False)
+        is True
     )
 
     inference_mode = (
-        runtime.inference_mode
+        getattr(runtime, "inference_mode", None)
         if startup_completed
         else settings.INFERENCE_MODE
     )
@@ -48,69 +64,48 @@ def get_inference_service(
     if inference_mode != "model":
         raise HTTPException(
             status_code=503,
-            detail="Inference service is temporarily unavailable.",
+            detail="Inference service is unavailable.",
         )
 
-    adapter = getattr(
-        runtime,
-        "model_adapter",
-        None,
-    )
-
-    real_inference_available = getattr(
-        runtime,
-        "real_inference_available",
-        False,
-    )
-
-    if (
-        not startup_completed
-        or not real_inference_available
-        or adapter is None
-        or not adapter.can_predict()
-    ):
+    if not bounded_model_execution_available(runtime):
         raise HTTPException(
             status_code=503,
-            detail="Inference service is temporarily unavailable.",
+            detail="Inference service is unavailable.",
         )
 
+    predictor = BoundedPredictor(
+        adapter=runtime.model_adapter,
+        execution_service=runtime.bounded_execution_service,
+    )
+
     return InferenceService(
-    mode="model",
-    predictor=adapter.predict,
-    validate_output=True,
-)
+        mode="model",
+        predictor=predictor,
+        validate_output=True,
+    )
 
 
 @router.post(
     "/predictions",
     response_model=StandardResponseEnvelope,
-    summary="Generate a prediction",
-    description=(
-        "Accepts validated analysis inputs and executes "
-        "the configured inference service. Mock mode "
-        "returns simulated results. Model mode requires "
-        "an initialized and authorized prediction adapter."
-    ),
 )
 def create_prediction(
     request: AnalysisRequestSchema,
     service: InferenceService = Depends(
         get_inference_service
     ),
-):
+) -> StandardResponseEnvelope:
     """
-    Execute prediction through the resolved service
-    and return the standard API response envelope.
+    Execute a prediction using the configured service.
+
+    Controlled inference exceptions propagate to the
+    centralized inference exception handler.
+
+    Unexpected exceptions propagate to the global
+    internal server error handler.
     """
 
-    try:
-        result = service.predict(request)
-
-    except InferenceError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Inference service is temporarily unavailable.",
-        ) from exc
+    result = service.predict(request)
 
     return StandardResponseEnvelope(
         status="success",

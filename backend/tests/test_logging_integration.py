@@ -362,7 +362,7 @@ def test_controlled_inference_failure(
         "request_started",
         "inference_started",
         "inference_failed",
-        "http_exception",
+        "inference_exception",
         "request_completed",
     ]
 

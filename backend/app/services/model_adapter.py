@@ -1,12 +1,23 @@
-﻿from pathlib import Path
+﻿
+from pathlib import Path
 from typing import Any, Callable, Literal
 
 from backend.app.core.config import settings
 from backend.app.core.logging_config import get_logger
-from backend.app.schemas.analysis import AnalysisRequestSchema
+
+from backend.app.core.execution_context import (
+    ExecutionContext,
+)
+
+from backend.app.schemas.analysis import (
+    AnalysisRequestSchema,
+)
+
 from backend.app.services.exception_translation import (
     execute_model_prediction,
+    execute_bounded_model_prediction,
 )
+
 from backend.app.services.inference_exceptions import (
     ModelUnavailableError,
     PredictionOutputError,
@@ -27,7 +38,11 @@ InitializationState = Literal[
 ]
 
 
-ModelLoader = Callable[[Path, str], Any]
+ModelLoader = Callable[
+    [Path, str],
+    Any,
+]
+
 
 ModelExecutor = Callable[
     [Any, AnalysisRequestSchema],
@@ -35,13 +50,23 @@ ModelExecutor = Callable[
 ]
 
 
+BoundedModelExecutor = Callable[
+    [Any, AnalysisRequestSchema, ExecutionContext],
+    dict[str, Any],
+]
+
+
 class ModelAdapter:
     """
     Manage model initialization, prediction execution,
-    exception translation, readiness and shutdown.
+    bounded execution, exception translation,
+    readiness and shutdown.
 
     Successful initialization does not establish
     production inference readiness.
+
+    Legacy and bounded prediction interfaces are
+    intentionally maintained separately.
     """
 
     def __init__(
@@ -53,10 +78,19 @@ class ModelAdapter:
         expected_execution_errors: tuple[
             type[Exception], ...
         ] = (),
+        bounded_executor: BoundedModelExecutor | None = None,
     ):
         if executor is not None and not callable(executor):
             raise TypeError(
                 "Model executor must be callable."
+            )
+
+        if (
+            bounded_executor is not None
+            and not callable(bounded_executor)
+        ):
+            raise TypeError(
+                "Bounded model executor must be callable."
             )
 
         if not isinstance(
@@ -81,6 +115,7 @@ class ModelAdapter:
         self.device = device
         self.loader = loader
         self.executor = executor
+        self.bounded_executor = bounded_executor
 
         self.expected_execution_errors = (
             expected_execution_errors
@@ -202,7 +237,7 @@ class ModelAdapter:
     def can_predict(self) -> bool:
         """
         Return whether the initialized adapter has
-        a configured prediction executor.
+        a configured legacy prediction executor.
         """
 
         return (
@@ -216,7 +251,7 @@ class ModelAdapter:
     ) -> dict[str, Any]:
         """
         Execute prediction through the configured
-        executor and controlled exception boundary.
+        legacy executor and controlled exception boundary.
 
         No automatic mock fallback is permitted.
         """
@@ -249,6 +284,75 @@ class ModelAdapter:
         if not isinstance(result, dict):
             raise PredictionOutputError(
                 "Model executor returned an invalid result."
+            )
+
+        return result
+
+    def can_predict_bounded(self) -> bool:
+        """
+        Return whether the initialized adapter has
+        an explicitly configured bounded executor.
+
+        Bounded readiness is independent of legacy
+        prediction readiness.
+        """
+
+        return (
+            self.is_ready()
+            and callable(self.bounded_executor)
+        )
+
+    def predict_bounded(
+        self,
+        model_input: AnalysisRequestSchema,
+        context: ExecutionContext,
+    ) -> dict[str, Any]:
+        """
+        Execute a context-aware model prediction.
+
+        The bounded executor receives the validated
+        analysis request and request-local execution
+        context.
+
+        The executor must cooperate with workload
+        reservations and execution deadline checks.
+
+        No fallback to the legacy executor or mock
+        inference is permitted.
+        """
+
+        if not self.can_predict_bounded():
+            raise ModelUnavailableError(
+                "Bounded model inference is unavailable."
+            )
+
+        if not isinstance(
+            model_input,
+            AnalysisRequestSchema,
+        ):
+            raise TypeError(
+                "A validated analysis request is required."
+            )
+
+        if not isinstance(
+            context,
+            ExecutionContext,
+        ):
+            raise TypeError(
+                "A valid execution context is required."
+            )
+
+        result = execute_bounded_model_prediction(
+            executor=self.bounded_executor,
+            model=self.model,
+            request=model_input,
+            context=context,
+            expected_errors=self.expected_execution_errors,
+        )
+
+        if not isinstance(result, dict):
+            raise PredictionOutputError(
+                "Bounded model executor returned an invalid result."
             )
 
         return result

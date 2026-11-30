@@ -1,33 +1,50 @@
+
 from fastapi import APIRouter, Request
 
 from backend.app.core.config import settings
+
+from backend.app.core.execution_readiness import (
+    execution_limits_configured,
+    bounded_execution_available,
+    bounded_model_execution_available,
+)
 
 
 router = APIRouter()
 
 
 @router.get("/status")
-def get_system_status(request: Request):
+def get_system_status(
+    request: Request,
+):
     """
-    Report application runtime and inference availability.
+    Report application status and inference readiness.
 
-    Model initialization and real inference availability
-    are intentionally reported as separate states.
+    Execution resource readiness is reported
+    independently from model readiness.
+
+    Real inference availability uses the same
+    readiness gate as the prediction endpoint.
     """
 
     runtime = request.app.state
 
-    startup_completed = getattr(
-        runtime,
-        "startup_completed",
-        False,
+    startup_completed = (
+        getattr(
+            runtime,
+            "startup_completed",
+            False,
+        ) is True
     )
 
-    inference_mode = (
-        runtime.inference_mode
-        if startup_completed
-        else settings.INFERENCE_MODE
-    )
+    if startup_completed:
+        inference_mode = getattr(
+            runtime,
+            "inference_mode",
+            None,
+        )
+    else:
+        inference_mode = settings.INFERENCE_MODE
 
     adapter = getattr(
         runtime,
@@ -48,13 +65,8 @@ def get_system_status(request: Request):
     )
 
     real_inference_available = (
-        startup_completed
-        and inference_mode == "model"
-        and model_ready
-        and getattr(
-            runtime,
-            "real_inference_available",
-            False,
+        bounded_model_execution_available(
+            runtime
         )
     )
 
@@ -65,11 +77,25 @@ def get_system_status(request: Request):
         "startup_completed": startup_completed,
         "inference": {
             "mode": inference_mode,
-            "mock_available": inference_mode == "mock",
+            "mock_available": (
+                inference_mode == "mock"
+            ),
             "model_ready": model_ready,
             "real_inference_available": (
                 real_inference_available
             ),
-            "initialization_state": initialization_state,
+            "initialization_state": (
+                initialization_state
+            ),
+            "execution_limits_configured": (
+                execution_limits_configured(
+                    runtime
+                )
+            ),
+            "bounded_execution_available": (
+                bounded_execution_available(
+                    runtime
+                )
+            ),
         },
     }
