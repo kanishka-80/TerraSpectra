@@ -415,3 +415,10 @@
   - `hybrid`: `329,710` params (`1,287.93 KB`), `8.410 ± 0.531 ms` inference, `12.40 MB` peak allocated VRAM (`26.00 MB` reserved).
   - Real dataset Accuracy / Macro-F1 / Precision / Recall documented as `UNAVAILABLE` (blocked on unconfirmed dataset/labels).
 - **Tests & Documentation:** Added `ml/tests/test_model_comparison.py`, ran `python -m unittest discover -s ml/tests -v` -> **`Ran 61 tests in 18.105s` — `OK`**, exported comparison artifacts under `outputs/experiments/week3_comparison/`, and created `docs/ml/week3_results.md`.
+
+---
+
+## Day 21 — Final Stabilization, Model Review & ML Handoff (2026-12-01)
+- **Clean-Environment Verification:** Verified Python `3.11.9` + PyTorch `2.6.0+cu124` (`NVIDIA GeForce RTX 3050 6GB Laptop GPU`), confirmed all Week 3 commits on `Harsh` (`c8f1aa2`), and ran `python -m unittest discover -s ml/tests -v` -> **`Ran 61 tests in 18.314s` — `OK`** (`0` failures, `0` errors).
+- **Candidate Selection Review:** Retained Week 2 `TerraSpectra3DCNN` baseline (`24,682` params, `96.41 KB`, `2.540 ms` inference) as the default handoff model because real hyperspectral data and labels remain unconfirmed (`confirmed: false`), making Week 3 accuracy comparison inconclusive.
+- **ML Handoff & Final Documentation:** Created `docs/ml/inference_contract.md` for Kanishka (model-loading requirements, verified `4D -> 5D` input schema, `[B, 2]` output schema, runnable Python `torch.inference_mode()` example, and RTX 3050 VRAM/odd-window constraints), finalized `docs/ml/week3_results.md` with Khushi's 6 data-quality/contract questions and Week 4 priorities, and kept root `README.md` untouched.
