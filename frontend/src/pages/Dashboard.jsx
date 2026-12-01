@@ -11,7 +11,7 @@
  *   • Comprehensive loading, error, empty, and mock status feedback
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   Activity,
   Play,
@@ -21,12 +21,14 @@ import {
   Layers,
   Database,
   BarChart3,
+  Cpu,
 } from "lucide-react";
 
 import MapView from "../map/MapView.jsx";
 import { SAMPLE_FEATURES } from "../map/layers/predictionLayer.js";
 import { usePrediction } from "../hooks/usePrediction.js";
 import { formatModelScore } from "../utils/formatPrediction.js";
+import { JOB_STATUS } from "../types/prediction.js";
 
 const PRESET_DATASETS = [
   {
@@ -60,9 +62,33 @@ export default function Dashboard() {
     isError,
     errorMessage,
     viewModel,
+    jobStatus,
+    jobProgress,
+    systemStatus,
+    checkBackendStatus,
     isMockMode,
     reset,
   } = usePrediction();
+
+  useEffect(() => {
+    checkBackendStatus().catch(() => {
+      // System status probe is advisory; inference errors are surfaced explicitly
+    });
+  }, [checkBackendStatus]);
+
+  const isDemoMode = Boolean(
+    isMockMode ||
+      viewModel?.isMock ||
+      systemStatus?.active_adapter === "mock"
+  );
+
+  const modelNotReady =
+    systemStatus && systemStatus.model_ready === false;
+
+  const progressPct =
+    typeof jobProgress === "number"
+      ? Math.max(0, Math.min(100, Math.round(jobProgress * 100)))
+      : null;
 
   // Active features: use adapted view model features if analysis ran, else default sample features
   const activeFeatures = viewModel?.features?.length
@@ -149,7 +175,13 @@ export default function Dashboard() {
             {isLoading ? (
               <>
                 <RotateCcw size={15} className="spin-icon" />
-                <span>Running Inference...</span>
+                <span>
+                  {jobStatus === JOB_STATUS.QUEUED
+                    ? "Queued..."
+                    : jobStatus === JOB_STATUS.RUNNING && progressPct !== null
+                    ? `Running (${progressPct}%)...`
+                    : "Running Inference..."}
+                </span>
               </>
             ) : (
               <>
@@ -171,22 +203,66 @@ export default function Dashboard() {
             </button>
           )}
 
-          {/* Mode Badge */}
+          {/* System Readiness & Mode Badge */}
+          {systemStatus?.model_metadata?.device && (
+            <div
+              className="dashboard-readiness-pill"
+              title={`Adapter: ${systemStatus.active_adapter || "unknown"} | Model: ${
+                systemStatus.model_metadata?.name || "Standard"
+              }`}
+            >
+              <Cpu size={12} />
+              <span>
+                {modelNotReady
+                  ? "Model Not Ready"
+                  : String(systemStatus.model_metadata.device).toUpperCase()}
+              </span>
+            </div>
+          )}
+
           <div
             className={`dashboard-mode-pill ${
-              isMockMode ? "pill-mock" : "pill-live"
+              isDemoMode ? "pill-mock" : "pill-live"
             }`}
             title={
-              isMockMode
+              isDemoMode
                 ? "Running with mock fallback adapter"
                 : "Connected to live API service"
             }
           >
             <Sparkles size={12} />
-            <span>{isMockMode ? "Demo Mode" : "Live API"}</span>
+            <span>{isDemoMode ? "Demo Mode" : "Live API"}</span>
           </div>
         </div>
       </div>
+
+      {/* Asynchronous Job Progress Bar */}
+      {isLoading &&
+        (jobStatus === JOB_STATUS.QUEUED || jobStatus === JOB_STATUS.RUNNING) && (
+          <div
+            className="dashboard-job-progress"
+            role="progressbar"
+            aria-label="Asynchronous inference progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPct ?? 0}
+          >
+            <div className="job-progress-header">
+              <span>
+                {jobStatus === JOB_STATUS.QUEUED
+                  ? "Inference job queued on backend..."
+                  : "Running hyperspectral model inference..."}
+              </span>
+              <strong>{progressPct !== null ? `${progressPct}%` : "Pending"}</strong>
+            </div>
+            <div className="job-progress-track">
+              <div
+                className="job-progress-fill"
+                style={{ width: `${progressPct ?? 15}%` }}
+              />
+            </div>
+          </div>
+        )}
 
       {/* Quick Stats Overview Strip */}
       <div className="dashboard-stats-strip" role="region" aria-label="Analysis Summary">
@@ -237,7 +313,7 @@ export default function Dashboard() {
       <div className="dashboard-map-wrapper">
         <MapView
           features={activeFeatures}
-          isDemo={isMockMode}
+          isDemo={isDemoMode}
           isLoading={isLoading}
           errorMessage={isError ? errorMessage : null}
           onRetry={handleRunAnalysis}

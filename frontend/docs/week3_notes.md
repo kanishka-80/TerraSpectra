@@ -227,6 +227,32 @@
 #### 3. Daily Commit
 - `feat(frontend): polish end-to-end prediction exploration workflow`
 
+---
+
+## Day 6 — Monday, 30 November 2026
+
+### Focus: Integration Hardening, Async Job Polling & End-to-End Verification
+
+#### 1. Tasks Executed
+- **Asynchronous Job Polling (`frontend/src/services/predictionService.js`):**
+  - Added `ENDPOINTS.JOBS` (`/api/v1/jobs`), `getJobStatus(jobId)`, and `pollJobUntilComplete(jobId, options)` aligned with `api_contract.md` v2.0.0.
+  - Supports `queued` → `running` → `completed` / `failed` polling with progress callbacks, `AbortSignal` cancellation, and structured `JOB_POLL_TIMEOUT` / `INVALID_JOB_ID` errors.
+  - Updated `MOCK_SYSTEM_STATUS_RESPONSE` with Week 3 readiness fields (`model_ready`, `active_adapter`, `model_metadata`).
+  - Upgraded `generateMockAnalysisResponse()` to emit Week 3 `StandardResponseEnvelope` fields (`data.features`, `score_type`, `mean_score`, `is_mock`, `execution_device`) while preserving `mean_confidence` for Week 2 compatibility.
+
+- **Prediction Hook & Dashboard Readiness (`frontend/src/hooks/usePrediction.js` & `frontend/src/pages/Dashboard.jsx`):**
+  - Wired automatic async job polling into `runAnalysis()` when `/api/v1/analyze` returns `queued` or `running`.
+  - Exposed `jobStatus`, `jobProgress`, and `systemStatus` from `usePrediction()`, with `AbortController` cleanup on reset/unmount.
+  - Added system readiness device pill (`dashboard-readiness-pill`), `isDemoMode` synchronization, and accessible `role="progressbar"` async progress feedback (`dashboard-job-progress`) in `Dashboard.jsx` and `App.css`.
+
+- **Integration & Edge-Case Test Coverage:**
+  - Extended `frontend/src/services/__tests__/predictionService.test.js` with tests for `ENDPOINTS.JOBS`, Week 3 system status fields, mock `features`/`score_type`/`mean_score`, `getJobStatus`, `pollJobUntilComplete` progression, and `JOB_POLL_TIMEOUT`.
+  - Added `frontend/src/pages/__tests__/integrationHardening.test.js` covering async job-to-map-filter pipelines, failed job error adaptation, mixed spatial/non-spatial/unknown-class payloads, raw logit formatting, provenance tagging, and `EPSG:4326` coordinate invariants.
+  - Documented Week 3 integration coverage in `frontend/docs/week3_integration_notes.md`.
+
+#### 2. Verification Status
+- Pending local execution in terminal (`npm test`, `npm run lint`, `npm run build`).
+
 
 
 

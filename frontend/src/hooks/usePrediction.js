@@ -1,26 +1,29 @@
 /**
- * TerraSpectra — usePrediction Hook (Day 2 Deliverable)
+ * TerraSpectra — usePrediction Hook (Week 3 Integration)
  *
  * Manages the complete lifecycle of backend prediction requests:
- *   idle → loading → success | empty | error
+ *   idle → loading (queued / running) → success | empty | error
  *
  * Features:
  *   • Guard against concurrent / duplicate submissions while a request is in flight.
- *   • Surfaces granular loading, success, empty, and error states.
+ *   • Automatic polling of asynchronous inference jobs via GET /api/v1/jobs/{job_id}.
+ *   • Surfaces granular loading, async progress, success, empty, and error states.
  *   • Supports both Hyperspectral Scene Analysis (submitAnalysis) and Leaf Image Scanner (predict).
  *   • Transparent switch between switchable mock adapter and live backend API.
- *   • Stores error code and detailed error message.
+ *   • Stores system readiness metadata, error code, and detailed error message.
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import {
   submitAnalysis,
+  pollJobUntilComplete,
   predictDisease,
   checkHealth,
   checkSystemStatus,
 } from "../services/predictionService.js";
 import { USE_MOCK } from "../services/apiClient.js";
 import { adaptPredictionResponse } from "../adapters/predictionAdapter.js";
+import { JOB_STATUS } from "../types/prediction.js";
 
 /**
  * @typedef {"idle"|"loading"|"success"|"empty"|"error"} RequestStatus
@@ -32,9 +35,21 @@ export function usePrediction() {
   const [viewModel, setViewModel] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
   const [errorCode, setErrorCode] = useState(null);
+  const [jobStatus, setJobStatus] = useState(null);
+  const [jobProgress, setJobProgress] = useState(null);
+  const [systemStatus, setSystemStatus] = useState(null);
+
+  const pollAbortRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      pollAbortRef.current?.abort();
+    };
+  }, []);
 
   /**
    * Submit an analysis inference request (hyperspectral bounding box / dataset).
+   * Automatically polls /api/v1/jobs/{job_id} when the backend queues an async job.
    *
    * @param {object} payload
    */
@@ -42,33 +57,68 @@ export function usePrediction() {
     async (payload) => {
       if (status === "loading") return; // Guard: prevent repeated submission
 
+      pollAbortRef.current?.abort();
+      const abortController = new AbortController();
+      pollAbortRef.current = abortController;
+
       setStatus("loading");
       setResult(null);
       setViewModel(null);
       setErrorMessage(null);
       setErrorCode(null);
+      setJobStatus(null);
+      setJobProgress(null);
 
       try {
-        const data = await submitAnalysis(payload);
-        const vm = adaptPredictionResponse(data);
+        let finalResponse = await submitAnalysis(payload);
+        let vm = adaptPredictionResponse(finalResponse);
 
-        setResult(data);
+        if (
+          (vm.status === JOB_STATUS.QUEUED || vm.status === JOB_STATUS.RUNNING) &&
+          vm.jobId
+        ) {
+          setJobStatus(vm.status);
+          setJobProgress(typeof vm.progress === "number" ? vm.progress : 0);
+          setViewModel(vm);
+
+          finalResponse = await pollJobUntilComplete(vm.jobId, {
+            signal: abortController.signal,
+            onProgress: (jobEnvelope) => {
+              const nextStatus = String(jobEnvelope?.status || "").toLowerCase();
+              if (nextStatus) setJobStatus(nextStatus);
+              if (typeof jobEnvelope?.progress === "number") {
+                setJobProgress(jobEnvelope.progress);
+              }
+            },
+          });
+
+          vm = adaptPredictionResponse(finalResponse);
+        }
+
+        setResult(finalResponse);
         setViewModel(vm);
 
-        if (!data || vm.status === "empty") {
+        if (!finalResponse || vm.status === "empty") {
+          setJobStatus(JOB_STATUS.COMPLETED);
+          setJobProgress(1);
           setStatus("empty");
           return;
         }
 
         if (vm.status === "error") {
+          setJobStatus(JOB_STATUS.FAILED);
           setStatus("error");
           setErrorMessage(vm.message || "Analysis error occurred.");
           setErrorCode(vm.errorCode || "ANALYSIS_ERROR");
           return;
         }
 
+        setJobStatus(JOB_STATUS.COMPLETED);
+        setJobProgress(1);
         setStatus("success");
       } catch (err) {
+        if (err?.errorCode === "POLL_CANCELLED") return;
+        setJobStatus(JOB_STATUS.FAILED);
         setErrorMessage(err?.message || "Failed to complete prediction analysis.");
         setErrorCode(err?.errorCode || "ANALYSIS_FAILED");
         setStatus("error");
@@ -124,19 +174,26 @@ export function usePrediction() {
   const checkBackendHealth = useCallback(() => checkHealth(), []);
 
   /**
-   * Check backend system operational status.
+   * Check backend system operational status and store readiness details.
    */
-  const checkBackendStatus = useCallback(() => checkSystemStatus(), []);
+  const checkBackendStatus = useCallback(async () => {
+    const statusInfo = await checkSystemStatus();
+    setSystemStatus(statusInfo);
+    return statusInfo;
+  }, []);
 
   /**
    * Reset the hook state back to idle.
    */
   const reset = useCallback(() => {
+    pollAbortRef.current?.abort();
     setStatus("idle");
     setResult(null);
     setViewModel(null);
     setErrorMessage(null);
     setErrorCode(null);
+    setJobStatus(null);
+    setJobProgress(null);
   }, []);
 
   return {
@@ -145,6 +202,9 @@ export function usePrediction() {
     viewModel,
     errorMessage,
     errorCode,
+    jobStatus,
+    jobProgress,
+    systemStatus,
     isMockMode: USE_MOCK,
     isIdle: status === "idle",
     isLoading: status === "loading",

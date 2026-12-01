@@ -1,17 +1,20 @@
 /**
- * TerraSpectra — Prediction Service (Day 2 Deliverable)
+ * TerraSpectra — Prediction Service (Week 3 Integration)
  *
  * Implements full backend integration with Kanishka's FastAPI backend:
  *   • Health check: GET /health
  *   • System status: GET /api/v1/system/status
  *   • Analysis inference: POST /api/v1/analyze (AnalysisRequestSchema)
+ *   • Async job polling: GET /api/v1/jobs/{job_id} (JobStatusEnvelope)
  *   • Leaf scanner fallback: POST /predict (multipart)
  *
  * Provides a high-fidelity switchable mock adapter for local UI development.
  * All mock responses are clearly stamped with { _isMock: true }.
  */
 
-import { apiGet, apiPost, USE_MOCK } from "./apiClient.js";
+import { apiGet, apiPost, ApiError, USE_MOCK } from "./apiClient.js";
+import { SAMPLE_FEATURES } from "../map/layers/predictionLayer.js";
+import { JOB_STATUS, SCORE_TYPES } from "../types/prediction.js";
 
 // ─── ENDPOINTS ────────────────────────────────────────────────────────────────
 
@@ -20,6 +23,7 @@ export const ENDPOINTS = {
   SYSTEM_STATUS: "/api/v1/system/status",
   STATUS: "/api/v1/status",
   ANALYZE: "/api/v1/analyze",
+  JOBS: "/api/v1/jobs",
   PREDICTIONS: "/api/v1/predictions",
   PREDICT_SCAN: "/predict",
 };
@@ -30,7 +34,7 @@ export const MOCK_HEALTH_RESPONSE = {
   _isMock: true,
   status: "healthy",
   service: "TerraSpectra Backend (Local Mock Adapter)",
-  version: "0.1.0-mock",
+  version: "0.3.0-mock",
   mockNotice: "Running local mock adapter. Set VITE_API_BASE_URL to connect to the live backend.",
 };
 
@@ -38,55 +42,135 @@ export const MOCK_SYSTEM_STATUS_RESPONSE = {
   _isMock: true,
   status: "operational",
   service: "TerraSpectra Intelligence Service",
-  version: "v1-mock",
+  version: "0.3.0-mock",
+  model_ready: true,
+  active_adapter: "mock",
+  model_metadata: {
+    name: "3D-CNN Baseline (Mock)",
+    version: "v0.3.0-mock",
+    checkpoint: null,
+    device: "mock",
+    classes: ["healthy", "stressed", "unclassified_nodata"],
+  },
   timestamp: new Date().toISOString(),
   mockNotice: "Running local mock adapter. Set VITE_API_BASE_URL to connect to the live backend.",
 };
 
 /**
  * Generate a contract-compliant mock analysis response envelope.
- * Aligned with backend StandardResponseEnvelope and ML class taxonomy.
+ * Aligned with Week 3 StandardResponseEnvelope and ML class taxonomy.
  *
  * @param {object} [requestData]
  * @returns {object} StandardResponseEnvelope
  */
 export function generateMockAnalysisResponse(requestData = {}) {
-  const datasetId = requestData.dataset_id || "AVIRIS_NG_SAMPLE_01";
+  const datasetId = requestData.dataset_id || "AVIRIS_CHENNAI_RICE_01";
   const sensor = requestData.sensor_name || "AVIRIS-NG";
   const bbox = requestData.bounding_box || [80.200, 13.080, 80.215, 13.095];
+
+  const matchingFeatures = SAMPLE_FEATURES.filter(
+    (feature) => feature.properties?.metadata?.scene_id === datasetId
+  );
+  const selectedFeatures =
+    matchingFeatures.length > 0 ? matchingFeatures : SAMPLE_FEATURES;
+
+  const mockFeatures = selectedFeatures.map((feature) => {
+    const props = feature.properties || {};
+    const score =
+      typeof props.score === "number"
+        ? props.score
+        : typeof props.confidence === "number"
+        ? props.confidence
+        : null;
+
+    return {
+      ...feature,
+      properties: {
+        ...props,
+        score,
+        score_type: props.score_type || SCORE_TYPES.SOFTMAX_SCORE,
+        _isMock: true,
+      },
+    };
+  });
+
+  const classCounts = {};
+  let scoreSum = 0;
+  let scoreCount = 0;
+  let uncertaintySum = 0;
+  let uncertaintyCount = 0;
+
+  for (const feature of mockFeatures) {
+    const props = feature.properties || {};
+    const cls = props.class || "unclassified_nodata";
+    classCounts[cls] = (classCounts[cls] || 0) + 1;
+
+    if (typeof props.score === "number") {
+      scoreSum += props.score;
+      scoreCount += 1;
+    }
+    if (typeof props.uncertainty === "number") {
+      uncertaintySum += props.uncertainty;
+      uncertaintyCount += 1;
+    }
+  }
+
+  const totalCount = mockFeatures.length || 1;
+  const classDistribution = {};
+  let dominantClass = "healthy";
+  let maxCount = -1;
+
+  for (const [cls, count] of Object.entries(classCounts)) {
+    classDistribution[cls] = Number((count / totalCount).toFixed(3));
+    if (count > maxCount) {
+      maxCount = count;
+      dominantClass = cls;
+    }
+  }
+
+  const meanScore =
+    scoreCount > 0 ? Number((scoreSum / scoreCount).toFixed(3)) : 0.885;
+  const meanUncertainty =
+    uncertaintyCount > 0
+      ? Number((uncertaintySum / uncertaintyCount).toFixed(3))
+      : 0.062;
+  const jobId = `job_mock_${Date.now()}`;
 
   return {
     _isMock: true,
     status: "success",
     timestamp: new Date().toISOString(),
-    job_id: `job_mock_${Date.now()}`,
+    job_id: jobId,
     message: "SIMULATED RESULT — Demo mock adapter output. Not real crop disease predictions.",
     mockNotice: "SIMULATED RESULT — Demo mock adapter output. Not real crop disease predictions.",
     data: {
       metadata: {
-        scene_id: `SCENE_${datasetId}`,
-        sensor: sensor,
+        scene_id: datasetId,
+        sensor,
         crs: "EPSG:4326",
-        acquisition_date: "2026-11-15",
+        acquisition_date: "2026-10-15T09:30:00Z",
         spatial_dimensions: { height: 256, width: 256 },
         patch_dimensions: [32, 32],
+        spatial_resolution_m: 4.0,
         model_name: "3D-CNN Baseline (Mock)",
-        model_version: "v0.1.0-mock",
+        model_version: "v0.3.0-mock",
+        checkpoint: null,
+        execution_device: "mock",
+        is_mock: true,
         bounding_box: bbox,
       },
       metrics: {
-        dominant_class: "healthy",
-        class_distribution: {
-          healthy: 0.72,
-          stressed: 0.23,
-          unclassified_nodata: 0.05,
-        },
-        mean_confidence: 0.885,
-        mean_uncertainty: 0.062,
+        dominant_class: dominantClass,
+        class_distribution: classDistribution,
+        mean_score: meanScore,
+        score_type: SCORE_TYPES.SOFTMAX_SCORE,
+        mean_confidence: meanScore,
+        mean_uncertainty: meanUncertainty,
       },
+      features: mockFeatures,
       artifacts: {
-        raster_download_url: `/api/v1/results/mock_${Date.now()}/raster`,
-        summary_url: `/api/v1/results/mock_${Date.now()}/summary`,
+        raster_download_url: `/api/v1/results/${jobId}/raster`,
+        summary_url: `/api/v1/results/${jobId}/summary`,
       },
     },
   };
@@ -162,6 +246,89 @@ export async function submitAnalysis(payload = {}) {
 }
 
 /**
+ * Query asynchronous inference job status via GET /api/v1/jobs/{job_id}.
+ *
+ * @param {string} jobId
+ * @returns {Promise<object>} JobStatusEnvelope
+ */
+export async function getJobStatus(jobId) {
+  if (!jobId || typeof jobId !== "string") {
+    throw new ApiError("Job ID is required to check job status.", 400, "INVALID_JOB_ID");
+  }
+
+  if (USE_MOCK) {
+    const mockEnvelope = generateMockAnalysisResponse({ job_id: jobId });
+    return {
+      _isMock: true,
+      job_id: jobId,
+      status: JOB_STATUS.COMPLETED,
+      created_at: mockEnvelope.timestamp,
+      updated_at: mockEnvelope.timestamp,
+      progress: 1.0,
+      result: mockEnvelope,
+      error: null,
+    };
+  }
+
+  return apiGet(`${ENDPOINTS.JOBS}/${encodeURIComponent(jobId)}`);
+}
+
+/**
+ * Poll an asynchronous inference job until it completes, fails, or times out.
+ *
+ * @param {string} jobId
+ * @param {object} [options]
+ * @param {number} [options.intervalMs=1000]
+ * @param {number} [options.maxAttempts=30]
+ * @param {(envelope: object) => void} [options.onProgress]
+ * @param {(jobId: string) => Promise<object>} [options.fetchStatus]
+ * @param {AbortSignal} [options.signal]
+ * @returns {Promise<object>} Terminal JobStatusEnvelope
+ */
+export async function pollJobUntilComplete(jobId, options = {}) {
+  const {
+    intervalMs = 1000,
+    maxAttempts = 30,
+    onProgress = null,
+    fetchStatus = getJobStatus,
+    signal = null,
+  } = options;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    if (signal?.aborted) {
+      throw new ApiError("Analysis polling was cancelled.", 499, "POLL_CANCELLED");
+    }
+
+    const jobEnvelope = await fetchStatus(jobId);
+    const status = String(jobEnvelope?.status || "").toLowerCase();
+
+    if (typeof onProgress === "function") {
+      onProgress(jobEnvelope);
+    }
+
+    if (
+      status === JOB_STATUS.COMPLETED ||
+      status === JOB_STATUS.FAILED ||
+      status === "success" ||
+      status === "error"
+    ) {
+      return jobEnvelope;
+    }
+
+    if (attempt + 1 < maxAttempts && intervalMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
+  }
+
+  throw new ApiError(
+    `Inference job ${jobId} did not finish within ${maxAttempts} polling attempts.`,
+    408,
+    "JOB_POLL_TIMEOUT",
+    { jobId, maxAttempts }
+  );
+}
+
+/**
  * Submit plant image(s) to the legacy leaf prediction endpoint.
  *
  * @param {File|File[]} files
@@ -185,6 +352,8 @@ export default {
   checkHealth,
   checkSystemStatus,
   submitAnalysis,
+  getJobStatus,
+  pollJobUntilComplete,
   predictDisease,
   generateMockAnalysisResponse,
   MOCK_HEALTH_RESPONSE,
