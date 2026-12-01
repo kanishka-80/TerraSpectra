@@ -1,0 +1,58 @@
+# TerraSpectra Final / Provisional Model Configuration (Day 22)
+# Status: PROVISIONAL — Week 3 architectural comparison is inconclusive pending
+# confirmed real hyperspectral scenes and labels from Data Engineering (Khushi).
+# Retained default baseline: Week 2 TerraSpectra3DCNN.
+
+schema_version: "1.0.0"
+decision_date: "2026-12-02"
+decision_status: "provisional_retain_baseline"
+selection_outcome: "inconclusive_pending_confirmed_dataset"
+
+model:
+  name: "TerraSpectra3DCNN"
+  model_type: "3dcnn"
+  class_path: "terraspectra_ml.models.cnn3d.TerraSpectra3DCNN"
+  architecture_config: "ml/configs/model_config.yaml"
+  classes_config: "ml/configs/classes.yaml"
+  alternative_candidates_ready:
+    - name: "TerraSpectraViT"
+      model_type: "vit"
+      config: "ml/configs/vit.yaml"
+    - name: "TerraSpectraHybridCNNViT"
+      model_type: "hybrid"
+      config: "ml/configs/hybrid_3dcnn_vit.yaml"
+
+checkpoint:
+  identifier: null
+  path: null
+  status: "untrained_awaiting_confirmed_dataset"
+  expected_artifact_dir: "outputs/experiments/cnn3d/checkpoints"
+
+task:
+  objective: "crop_stress_detection"
+  confirmed: false
+  num_classes: 2
+  class_mapping:
+    0: "healthy"
+    1: "stressed"
+  nodata_class_id: -1
+
+input_contract:
+  dataloader_layout: "NCHW"          # [B, D, H, W] from Khushi's make_dataloader()
+  model_layout: "NCDHW"              # [B, 1, D, H, W] via adapt_4d_patch_batch_to_5d()
+  dtype: "float32"
+  channel_dim: 1
+  min_spectral_bands: 8
+  verified_benchmark_bands: 64
+  spectral_band_order: "ascending_wavelength_post_bad_band_removal"
+  spatial_patch_policy: "odd_center_pixel_required"
+  default_patch_height: 9
+  default_patch_width: 9
+  normalization: "training_split_per_band_standardization_required"
+
+runtime:
+  device_preference: "auto"          # Resolves to cuda when available, else cpu
+  inference_batch_size: 8
+  dataloader_num_workers: 0          # Windows 11 safety constraint
+  use_inference_mode: true
+  verified_hardware: "NVIDIA GeForce RTX 3050 Laptop GPU (4 GB VRAM)"

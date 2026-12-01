@@ -422,3 +422,10 @@
 - **Clean-Environment Verification:** Verified Python `3.11.9` + PyTorch `2.6.0+cu124` (`NVIDIA GeForce RTX 3050 6GB Laptop GPU`), confirmed all Week 3 commits on `Harsh` (`c8f1aa2`), and ran `python -m unittest discover -s ml/tests -v` -> **`Ran 61 tests in 18.314s` — `OK`** (`0` failures, `0` errors).
 - **Candidate Selection Review:** Retained Week 2 `TerraSpectra3DCNN` baseline (`24,682` params, `96.41 KB`, `2.540 ms` inference) as the default handoff model because real hyperspectral data and labels remain unconfirmed (`confirmed: false`), making Week 3 accuracy comparison inconclusive.
 - **ML Handoff & Final Documentation:** Created `docs/ml/inference_contract.md` for Kanishka (model-loading requirements, verified `4D -> 5D` input schema, `[B, 2]` output schema, runnable Python `torch.inference_mode()` example, and RTX 3050 VRAM/odd-window constraints), finalized `docs/ml/week3_results.md` with Khushi's 6 data-quality/contract questions and Week 4 priorities, and kept root `README.md` untouched.
+
+---
+
+## Day 22 (Week 4 Day 1) — Week 3 Experiment Review & Final Model Selection (2026-12-02)
+- **Repository & Cross-Branch Audit:** Verified Day 21 commit (`31539e4`) on `Harsh`, checked `origin/khushi` @ `cc7b542` (confirming `data.yaml` remains `UNCONFIRMED` with `patch.size: 16`), checked `origin/Kanishka` @ `afb6c3e` (`backend/app/services/inference_service.py` separated from API routes), and kept root `README.md` untouched.
+- **Model Comparison & Selection Decision:** Reviewed all Week 3 experiment logs and hardware benchmarks (`3dcnn`: `24,682` params, `2.540 ms`, `11.23 MB` VRAM; `vit`: `271,362` params, `4.292 ms`, `11.17 MB` VRAM; `hybrid`: `329,710` params, `8.410 ms`, `12.40 MB` VRAM). Recorded formal **Option D (Inconclusive -> Retain `TerraSpectra3DCNN` Baseline)** decision in `reports/ml/week4_model_decision.md`.
+- **Final Provisional Model Config:** Created `ml/configs/final_model.yaml` pointing to `TerraSpectra3DCNN` (`ml/configs/model_config.yaml`, `ml/configs/classes.yaml`) with `checkpoint.path: null` (no fabricated checkpoints) and documented Day 23–28 stabilization priorities.
