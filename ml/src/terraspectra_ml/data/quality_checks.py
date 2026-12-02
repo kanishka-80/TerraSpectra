@@ -115,7 +115,7 @@ def validate_raster_file(
 
     metadata = inspect_raster(path)
 
-    if not isinstance(window_size, int) or window_size < 1:
+    if (not isinstance(window_size, int) or isinstance(window_size, bool) or window_size < 1):
         raise ValueError("window_size must be a positive integer.")
 
     band_count = metadata["band_count"]
