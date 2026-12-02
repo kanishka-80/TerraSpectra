@@ -429,3 +429,10 @@
 - **Repository & Cross-Branch Audit:** Verified Day 21 commit (`31539e4`) on `Harsh`, checked `origin/khushi` @ `cc7b542` (confirming `data.yaml` remains `UNCONFIRMED` with `patch.size: 16`), checked `origin/Kanishka` @ `afb6c3e` (`backend/app/services/inference_service.py` separated from API routes), and kept root `README.md` untouched.
 - **Model Comparison & Selection Decision:** Reviewed all Week 3 experiment logs and hardware benchmarks (`3dcnn`: `24,682` params, `2.540 ms`, `11.23 MB` VRAM; `vit`: `271,362` params, `4.292 ms`, `11.17 MB` VRAM; `hybrid`: `329,710` params, `8.410 ms`, `12.40 MB` VRAM). Recorded formal **Option D (Inconclusive -> Retain `TerraSpectra3DCNN` Baseline)** decision in `reports/ml/week4_model_decision.md`.
 - **Final Provisional Model Config:** Created `ml/configs/final_model.yaml` pointing to `TerraSpectra3DCNN` (`ml/configs/model_config.yaml`, `ml/configs/classes.yaml`) with `checkpoint.path: null` (no fabricated checkpoints) and documented Day 23–28 stabilization priorities.
+
+---
+
+## Day 23 (Week 4 Day 2) — Selected Model Stabilization & Checkpoint Workflow (2026-12-03)
+- Created `ml/inference/__init__.py` and `ml/inference/load_model.py` (`load_final_model_bundle`, `save_verified_checkpoint`) with explicit dimension/class validation, checkpoint metadata pairing, non-overwrite protection, `eval()` mode, and CPU/CUDA placement.
+- Created `ml/tests/test_model_loading.py` and ran `python -m unittest discover -s ml/tests -v` -> **`Ran 66 tests in 32.708s` — `OK`** (including fresh-subprocess checkpoint reproducibility).
+- Created `docs/ml/model_loading.md` and kept root `README.md` untouched.
