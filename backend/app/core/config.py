@@ -1,8 +1,16 @@
-
 from typing import Literal, Optional
+from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import (
+    Field,
+    field_validator,
+    model_validator,
+)
+
+from pydantic_settings import (
+    BaseSettings,
+    SettingsConfigDict,
+)
 
 from backend.app.schemas.execution import (
     ExecutionLimitsSchema,
@@ -10,24 +18,36 @@ from backend.app.schemas.execution import (
 
 
 class Settings(BaseSettings):
+
     APP_NAME: str = "TerraSpectra API"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
     API_PREFIX: str = "/api/v1"
 
-    # Inference Mode Configuration
-    INFERENCE_MODE: Literal["mock", "model"] = "mock"
+    # Inference configuration
 
-    # ML Model Configuration
+    INFERENCE_MODE: Literal[
+        "mock",
+        "model",
+    ] = "mock"
+
     MODEL_ARTIFACT_PATH: Optional[str] = None
     MODEL_DEVICE: str = "cpu"
 
-    # Geospatial Request Configuration
-    DEFAULT_MAX_TILES: int = Field(default=50, ge=1)
-    MAX_ALLOWED_TILES: int = Field(default=50, ge=1)
+    # Geospatial configuration
 
-    # Bounded Execution Configuration
-    # Production limits must be explicitly configured.
+    DEFAULT_MAX_TILES: int = Field(
+        default=50,
+        ge=1,
+    )
+
+    MAX_ALLOWED_TILES: int = Field(
+        default=50,
+        ge=1,
+    )
+
+    # Bounded execution configuration
+
     MAX_TOTAL_PATCHES: Optional[int] = Field(
         default=None,
         ge=1,
@@ -49,7 +69,15 @@ class Settings(BaseSettings):
         allow_inf_nan=False,
     )
 
-    # Logging Configuration
+    # Frontend integration configuration
+    # Origins must be explicitly authorized.
+
+    CORS_ALLOWED_ORIGINS: list[str] = Field(
+        default_factory=list
+    )
+
+    # Logging configuration
+
     LOG_LEVEL: Literal[
         "DEBUG",
         "INFO",
@@ -58,8 +86,54 @@ class Settings(BaseSettings):
         "CRITICAL",
     ] = "INFO"
 
+    @field_validator("CORS_ALLOWED_ORIGINS")
+    @classmethod
+    def validate_cors_origins(cls, origins):
+
+        validated = []
+
+        for origin in origins:
+
+            if (
+                not origin
+                or "*" in origin
+                or any(
+                    char.isspace()
+                    for char in origin
+                )
+            ):
+                raise ValueError(
+                    "CORS origins must be explicit HTTP origins."
+                )
+
+            parsed = urlsplit(origin)
+
+            if (
+                parsed.scheme not in ("http", "https")
+                or not parsed.hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.path
+                or parsed.query
+                or parsed.fragment
+                or "?" in origin
+                or "#" in origin
+            ):
+                raise ValueError(
+                    "Invalid CORS origin."
+                )
+
+            # Accessing port validates its range.
+            _ = parsed.port
+
+            if origin not in validated:
+                validated.append(origin)
+
+        return validated
+
     @model_validator(mode="after")
     def validate_tile_limits(self):
+
         if self.DEFAULT_MAX_TILES > self.MAX_ALLOWED_TILES:
             raise ValueError(
                 "DEFAULT_MAX_TILES cannot exceed MAX_ALLOWED_TILES"
@@ -69,6 +143,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_execution_configuration(self):
+
         values = (
             self.MAX_TOTAL_PATCHES,
             self.MAX_BATCH_SIZE,
@@ -94,12 +169,6 @@ class Settings(BaseSettings):
     def get_execution_limits(
         self,
     ) -> ExecutionLimitsSchema | None:
-        """
-        Return validated execution limits when configured.
-
-        An absent configuration does not enable bounded
-        model execution or imply production readiness.
-        """
 
         values = (
             self.MAX_TOTAL_PATCHES,

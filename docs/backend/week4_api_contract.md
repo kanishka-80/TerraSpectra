@@ -1,6 +1,12 @@
 
 # TerraSpectra Backend - Week 4 API Contract
 
+> Current status: Week 4 Day 2 implementation verified locally.
+> Sections 1-23 preserve the historical Day 1 baseline and proposals.
+> Section 24 supersedes conflicting implementation status statements.
+> Final cross-team approval remains pending.
+
+
 ## 1. Document Information
 
 - Project: TerraSpectra
@@ -777,3 +783,177 @@ resource protection and deployment preparation.
 Real inference and production readiness remain
 dependent on unresolved external integration
 requirements and final verification.
+
+## 24. Week 4 Day 2 Implementation Addendum
+
+### 24.1 Verification Status
+
+- Backend branch: Kanishka
+- Starting revision: c577edb
+- Frontend reference revision: 1be8e2b
+- Backend tests: 456 passed, 0 failed, 1 existing warning
+- Live backend verification: 38/38 checks passed
+- Browser API connectivity: verified in mock mode
+- Cross-team sign-off: pending
+
+### 24.2 Implemented Public Endpoints
+
+| Method | Endpoint | Status |
+| --- | --- | --- |
+| GET | /api/v1/system/status | Implemented and verified |
+| POST | /api/v1/analyze | Implemented and verified |
+| GET | /api/v1/jobs/{job_id} | Implemented and verified |
+
+Legacy prediction and readiness routes remain available.
+
+The compatibility endpoints reuse existing inference
+and readiness infrastructure.
+
+### 24.3 Analysis Request Compatibility
+
+The frontend analysis request accepts the existing
+prediction fields and optional async_execution.
+
+async_execution defaults to false and must be a
+strict boolean. True is explicitly rejected with HTTP 422.
+
+The legacy prediction request contract remains unchanged.
+
+### 24.4 Frontend Response Compatibility
+
+Successful analysis responses preserve the standard
+response envelope and expose _isMock, _isSampleFixture
+and an explanatory message.
+
+Mock responses contain no fabricated spatial features
+or model metrics.
+
+The compatibility formatter maps softmax_probability
+to softmax_score for applicable model responses.
+This does not establish calibrated confidence.
+
+Frontend class aliases preserve the underlying labels.
+
+Real model response formatting is fixture-tested.
+Actual trained model inference remains unverified.
+
+### 24.5 Readiness Contract
+
+The frontend status endpoint exposes:
+
+- status, service and version
+- startup_completed
+- model_ready
+- mock_available
+- real_inference_available
+- analysis_available
+- active_adapter
+- _isMock
+- model_metadata
+- inference
+- timestamp
+
+Verified mock runtime reports model_ready=false,
+real_inference_available=false and active_adapter=mock.
+
+### 24.6 Error Compatibility
+
+Frontend-compatible errors include status, message,
+code, error_code and a UTC timestamp.
+
+Validation errors additionally include sanitized details.
+
+code and error_code represent the same error identifier.
+
+Unknown jobs return HTTP 404 with HTTP_404.
+
+Unexpected failures are sanitized. Legacy error
+envelopes remain unchanged.
+
+### 24.7 Public Job Retrieval
+
+The public job response contains:
+
+- job_id: nonempty string
+- status: completed
+- created_at: UTC timestamp
+- updated_at: UTC timestamp
+- progress: 1.0
+- result: original successful analysis envelope
+- error: null
+
+Public identifiers are not restricted to UUID syntax,
+allowing compatible synthetic execution identifiers.
+
+Unknown identifiers return HTTP 404.
+
+The public endpoint does not expose queued, running
+or failed asynchronous job states.
+
+The internal job lifecycle contract remains unchanged.
+
+### 24.8 Registry Resource Limits
+
+| Resource | Default |
+| --- | --- |
+| Maximum jobs | 100 |
+| Retention | 1800 seconds |
+| Maximum serialized job size | 2 MiB |
+| Maximum total serialized payload | 32 MiB |
+| Eviction | FIFO |
+| Storage | Process-local memory |
+
+Registry operations use locking and serialized snapshots
+to prevent shared mutable result references.
+
+Expired entries are removed during registry operations.
+Application shutdown clears the registry.
+
+Retention is best-effort. Oversized results may succeed
+without being stored.
+
+Duplicate IDs are rejected by the registry, but the
+analysis endpoint does not yet distinguish duplicate
+rejection from other retention failures. A duplicate
+could therefore return success while an earlier result
+remains retained. API-level handling requires hardening.
+
+These limits do not establish general HTTP response
+size protection or production memory capacity.
+
+### 24.9 CORS
+
+Approved local development origins:
+
+- http://localhost:5173
+- http://127.0.0.1:5173
+
+Origins are configured through CORS_ALLOWED_ORIGINS.
+The default environment template uses an empty list.
+
+Allowed methods: GET, POST and OPTIONS.
+
+Allowed request headers: Accept and Content-Type.
+
+Exposed response header: X-Request-ID.
+
+Credentialed CORS is disabled.
+
+Allowed and unauthorized preflight behavior was
+verified against the running backend.
+
+CORS does not replace authentication or job ownership.
+
+### 24.10 Deferred Capabilities
+
+- Actual trained model inference
+- Persistent and distributed job storage
+- Asynchronous execution
+- Authentication and job ownership
+- General request and response size protection
+- Legacy multipart /predict
+- Production security and deployment verification
+
+The Day 2 implementation is locally verified in mock
+mode. Final frontend, ML, data engineering and team
+approval remains pending.

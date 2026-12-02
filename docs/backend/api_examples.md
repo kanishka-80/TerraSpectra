@@ -195,7 +195,7 @@ Expected status: HTTP 422.
 - Unknown request fields are rejected.
 - Responses preserve effective request settings.
 - Mock responses do not contain actual disease predictions.
-- The proposed /api/v1/analyze endpoint is not yet available.
+- Historical Week 2 status: /api/v1/analyze was not yet available. It is implemented in Week 4 Day 2.
 
 
 ---
@@ -336,5 +336,157 @@ When reporting an API failure, include:
 Do not include authentication tokens or private
 request payloads in support messages.
 
-Cross-origin browser access to X-Request-ID remains
-pending CORS verification.
+Historical Week 2 status: cross-origin browser access was pending.
+Local browser CORS and X-Request-ID exposure were verified in Week 4 Day 2.
+
+---
+
+## Week 4 Day 2: Frontend API Integration
+
+The earlier examples document legacy mock-mode behavior.
+The following examples use the new compatibility routes.
+
+### System Readiness
+
+```powershell
+$baseUrl = "http://127.0.0.1:8000"
+
+Invoke-RestMethod "$baseUrl/api/v1/system/status"
+```
+
+Expected HTTP status: 200.
+
+Verified mock readiness includes:
+
+- startup_completed: true
+- model_ready: false
+- real_inference_available: false
+- analysis_available: true
+- active_adapter: mock
+- _isMock: true
+
+### Synchronous Analysis
+
+```powershell
+$body = @{
+    dataset_id = "AVIRIS_CHENNAI_RICE_01"
+    sensor_name = "AVIRIS-NG"
+    bounding_box = @(80.2, 13.08, 80.215, 13.095)
+    crs = "EPSG:4326"
+    max_tiles = 50
+    include_uncertainty = $true
+    async_execution = $false
+} | ConvertTo-Json -Depth 10
+
+$analysis = Invoke-RestMethod `
+    -Uri "$baseUrl/api/v1/analyze" `
+    -Method POST `
+    -ContentType "application/json" `
+    -Body $body `
+    -ErrorAction Stop
+
+$analysis | ConvertTo-Json -Depth 20
+```
+
+Expected HTTP status: 200.
+
+The response includes a generated job ID and explicit
+mock provenance. Features are empty and metrics are null.
+
+### Retrieve Completed Job
+
+```powershell
+$jobId = $analysis.job_id
+
+$job = Invoke-RestMethod `
+    -Uri "$baseUrl/api/v1/jobs/$jobId" `
+    -ErrorAction Stop
+
+$job | ConvertTo-Json -Depth 20
+```
+
+Expected HTTP status: 200 for a retained job.
+
+Expected fields:
+
+- status: completed
+- progress: 1.0
+- error: null
+- result: original successful analysis response
+
+Job retrieval is temporary and synchronous-only.
+Unknown, expired, evicted or unretained jobs return 404.
+
+### Unknown Job Error
+
+GET /api/v1/jobs/nonexistent-job
+
+Expected HTTP status: 404.
+
+Illustrative response:
+
+```json
+{
+  "status": "error",
+  "message": "Not Found",
+  "code": "HTTP_404",
+  "error_code": "HTTP_404",
+  "timestamp": "2026-12-18T19:40:13.139241Z"
+}
+```
+
+The actual timestamp is generated for each response.
+
+### Invalid Bounding Box
+
+POST /api/v1/analyze
+
+```json
+{
+  "bounding_box": [80.3, 13.08, 80.2, 13.09]
+}
+```
+
+Expected HTTP status: 422.
+
+Expected error code: VALIDATION_ERROR.
+
+### Unsupported Asynchronous Execution
+
+POST /api/v1/analyze
+
+```json
+{
+  "async_execution": true
+}
+```
+
+Expected HTTP status: 422.
+
+### Allowed CORS Preflight
+
+```powershell
+Invoke-WebRequest `
+    -Uri "$baseUrl/api/v1/analyze" `
+    -Method OPTIONS `
+    -Headers @{
+        Origin = "http://127.0.0.1:5173"
+        "Access-Control-Request-Method" = "POST"
+        "Access-Control-Request-Headers" = "content-type"
+    } `
+    -UseBasicParsing
+```
+
+Expected HTTP status: 200 when the origin is configured.
+
+An unauthorized origin preflight returns HTTP 400.
+
+Browser clients can read X-Request-ID for allowed origins.
+
+### Integration Guardrails
+
+- Mock results must never be presented as real predictions.
+- Job retrieval does not imply asynchronous execution.
+- Registry retention is best-effort and process-local.
+- CORS is not authentication.
+- Actual trained model inference remains unverified.

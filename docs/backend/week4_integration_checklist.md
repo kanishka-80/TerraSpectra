@@ -1,6 +1,12 @@
 
 # TerraSpectra Backend - Week 4 Integration Checklist
 
+> Sections 1-18 preserve the Day 1 planning baseline.
+> Section 19 records the current Day 2 verification status.
+> Historical unchecked items must be interpreted using
+> the latest verification section.
+
+
 ## 1. Document Information
 
 - Project: TerraSpectra
@@ -381,3 +387,103 @@ artifacts.
 Actual model integration remains blocked until the
 required ML and data engineering dependencies are
 available and verified.
+
+## 19. Week 4 Day 2 Verification Checklist
+
+### 19.1 Backend Implementation
+
+- [x] Implement frontend-compatible analysis endpoint.
+- [x] Implement frontend-compatible readiness endpoint.
+- [x] Preserve legacy API routes.
+- [x] Reuse existing inference infrastructure.
+- [x] Validate frontend request schema.
+- [x] Reject unsupported asynchronous execution.
+- [x] Preserve explicit mock provenance.
+- [x] Align frontend error identifiers.
+- [x] Configure explicit CORS origins.
+- [x] Expose X-Request-ID.
+- [x] Register compatibility endpoints in OpenAPI.
+
+### 19.2 Job Registry
+
+- [x] Review internal job lifecycle.
+- [x] Define public completed job schema.
+- [x] Implement bounded process-local registry.
+- [x] Define retention and serialized payload limits.
+- [x] Implement FIFO eviction.
+- [x] Implement concurrency protection.
+- [x] Register successful synchronous analysis results.
+- [x] Implement public job retrieval.
+- [x] Verify unknown and expired job handling.
+- [x] Verify oversized result retention behavior.
+- [x] Verify result mutation isolation.
+- [x] Verify application shutdown cleanup.
+- [ ] Harden duplicate job ID behavior at API level.
+- [ ] Define production authentication and access policy.
+- [ ] Implement durable job storage if required.
+
+### 19.3 Automated Verification
+
+- [x] Python compilation passed.
+- [x] Frontend integration tests added: 46.
+- [x] Job Registry tests added: 29.
+- [x] Job API integration tests added: 24.
+- [x] Complete backend regression passed: 456 tests.
+- [x] Legacy API compatibility verified.
+- [x] Structured frontend errors verified.
+- [x] Registry concurrency and isolation verified.
+
+### 19.4 Live Verification
+
+- [x] Health endpoint returned HTTP 200.
+- [x] System readiness endpoint returned HTTP 200.
+- [x] Analysis endpoint returned HTTP 200.
+- [x] Completed job retrieval returned HTTP 200.
+- [x] Original analysis response preserved.
+- [x] Unknown job returned structured HTTP 404.
+- [x] Invalid bounding box returned HTTP 422.
+- [x] Unsupported async execution returned HTTP 422.
+- [x] Allowed CORS preflight returned HTTP 200.
+- [x] Unauthorized CORS preflight returned HTTP 400.
+- [x] Legacy unknown route error remained compatible.
+- [x] Browser readiness request verified.
+- [x] Browser analysis request verified.
+- [x] Frontend-generated job retrieved from backend.
+- [x] Dashboard mock indicators inspected.
+- [x] Browser console inspected.
+
+Live backend checks: 38/38 passed.
+
+### 19.5 Frontend Verification
+
+- [x] Isolated frontend worktree used.
+- [x] Frontend lint passed.
+- [x] Frontend production build passed.
+- [x] Default mock-mode tests passed: 121/121.
+- [x] Connected-mode test results recorded: 116/121.
+- [ ] Resolve five connected-mode mock expectation failures.
+- [ ] Investigate MapLibre worker loading errors.
+- [ ] Correct demo banner provenance mismatch.
+- [ ] Verify complete basemap rendering.
+- [ ] Verify real Point and null geometry rendering.
+- [ ] Obtain final frontend sign-off.
+
+No frontend source files were modified during this
+backend integration milestone.
+
+### 19.6 Remaining Backend and Team Requirements
+
+- [ ] Verify actual trained model inference.
+- [ ] Confirm approved ML and preprocessing artifacts.
+- [ ] Integrate verified request-driven data provider.
+- [ ] Confirm score and uncertainty semantics with teams.
+- [ ] Complete general HTTP body size protection.
+- [ ] Complete production security verification.
+- [x] Complete final documentation review.
+- [x] Complete final regression and Git verification.
+- [ ] Commit and push Day 2 changes.
+- [ ] Complete pull request workflow.
+
+Day 2 backend implementation and local mock-mode
+integration are verified. Production readiness and
+final cross-team acceptance are not established.

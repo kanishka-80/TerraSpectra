@@ -33,6 +33,9 @@ def get_route_path(scope: Scope) -> str:
     api_routes = {
         "/predictions",
         "/status",
+        "/analyze",
+        "/system/status",
+        "/jobs/{job_id}",
     }
 
     if route_path in api_routes:

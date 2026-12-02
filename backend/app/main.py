@@ -1,7 +1,16 @@
-
 from fastapi import FastAPI
-from fastapi.exceptions import RequestValidationError
-from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from fastapi.exceptions import (
+    RequestValidationError,
+)
+
+from fastapi.middleware.cors import (
+    CORSMiddleware,
+)
+
+from starlette.exceptions import (
+    HTTPException as StarletteHTTPException,
+)
 
 from backend.app.api.v1.predictions import (
     router as predictions_router,
@@ -11,9 +20,20 @@ from backend.app.api.v1.system import (
     router as system_router,
 )
 
+from backend.app.api.v1.frontend import (
+    router as frontend_router,
+)
+
 from backend.app.core.config import settings
-from backend.app.core.logging_config import configure_logging
-from backend.app.core.middleware import RequestLoggingMiddleware
+
+from backend.app.core.logging_config import (
+    configure_logging,
+)
+
+from backend.app.core.middleware import (
+    RequestLoggingMiddleware,
+)
+
 from backend.app.core.lifespan import lifespan
 
 from backend.app.core.exceptions import (
@@ -31,61 +51,6 @@ from backend.app.services.inference_exceptions import (
 configure_logging()
 
 
-app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
-    debug=settings.DEBUG,
-    description="Hyperspectral Crop Stress Intelligence Platform",
-    lifespan=lifespan,
-)
-
-
-# Request correlation and structured logging
-
-app.add_middleware(
-    RequestLoggingMiddleware
-)
-
-
-# Exception handlers
-
-app.add_exception_handler(
-    RequestValidationError,
-    validation_exception_handler,
-)
-
-app.add_exception_handler(
-    InferenceError,
-    inference_exception_handler,
-)
-
-app.add_exception_handler(
-    StarletteHTTPException,
-    http_exception_handler,
-)
-
-app.add_exception_handler(
-    Exception,
-    global_exception_handler,
-)
-
-
-# API routers
-
-app.include_router(
-    system_router,
-    prefix=settings.API_PREFIX,
-    tags=["System"],
-)
-
-app.include_router(
-    predictions_router,
-    prefix=settings.API_PREFIX,
-    tags=["Predictions"],
-)
-
-
-@app.get("/")
 def root():
 
     return {
@@ -94,10 +59,101 @@ def root():
     }
 
 
-@app.get("/health")
 def health_check():
 
     return {
         "status": "healthy",
         "service": settings.APP_NAME,
     }
+
+
+def create_app() -> FastAPI:
+    """
+    Create an application with isolated middleware
+    and lifecycle resources.
+    """
+
+    application = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        debug=settings.DEBUG,
+        description=(
+            "Hyperspectral Crop Stress Intelligence Platform"
+        ),
+        lifespan=lifespan,
+    )
+
+    allowed_origins = tuple(
+        settings.CORS_ALLOWED_ORIGINS
+    )
+
+    application.state.cors_allowed_origins = (
+        allowed_origins
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(allowed_origins),
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Accept", "Content-Type"],
+        expose_headers=["X-Request-ID"],
+        max_age=600,
+    )
+
+    application.add_middleware(
+        RequestLoggingMiddleware
+    )
+
+    # Centralized exception handlers
+
+    application.add_exception_handler(
+        RequestValidationError,
+        validation_exception_handler,
+    )
+
+    application.add_exception_handler(
+        InferenceError,
+        inference_exception_handler,
+    )
+
+    application.add_exception_handler(
+        StarletteHTTPException,
+        http_exception_handler,
+    )
+
+    application.add_exception_handler(
+        Exception,
+        global_exception_handler,
+    )
+
+    # Legacy API routers
+
+    application.include_router(
+        system_router,
+        prefix=settings.API_PREFIX,
+        tags=["System"],
+    )
+
+    application.include_router(
+        predictions_router,
+        prefix=settings.API_PREFIX,
+        tags=["Predictions"],
+    )
+
+    # Frontend integration router
+
+    application.include_router(
+        frontend_router,
+        prefix=settings.API_PREFIX,
+        tags=["Frontend Integration"],
+    )
+
+    application.get("/")(root)
+
+    application.get("/health")(health_check)
+
+    return application
+
+
+app = create_app()
