@@ -2,7 +2,7 @@
 # TerraSpectra Backend - Week 4 Integration Checklist
 
 > Sections 1-18 preserve the Day 1 planning baseline.
-> Section 19 records the current Day 2 verification status.
+> Sections 19 and 20 record Day 2 and Day 3 verification status.
 > Historical unchecked items must be interpreted using
 > the latest verification section.
 
@@ -220,23 +220,23 @@ Frontend API Integration
 
 Job Processing and Resource Management
 
-- [ ] Review internal job lifecycle.
-- [ ] Finalize public job response schema.
-- [ ] Define bounded job registry architecture.
-- [ ] Define registry capacity and retention.
-- [ ] Define result size and access policy.
-- [ ] Implement public job retrieval.
-- [ ] Handle malformed job identifiers.
-- [ ] Handle unknown and expired jobs.
-- [ ] Verify completed and failed job states.
-- [ ] Implement request body size protection.
-- [ ] Review response size protection.
-- [ ] Review duplicate workload policy.
-- [ ] Verify concurrency behavior.
-- [ ] Verify cooperative timeout behavior.
-- [ ] Verify resource cleanup.
-- [ ] Add job and resource limit tests.
-- [ ] Run complete regression suite.
+- [x] Review internal job lifecycle.
+- [x] Finalize public job response schema.
+- [x] Define bounded job registry architecture.
+- [x] Define registry capacity and retention.
+- [x] Define result size and access policy.
+- [x] Implement public job retrieval.
+- [x] Handle malformed job identifiers.
+- [x] Handle unknown and expired jobs.
+- [x] Verify completed and failed job states.
+- [x] Implement request body size protection.
+- [x] Review response size protection.
+- [x] Review duplicate workload policy.
+- [x] Verify concurrency behavior.
+- [x] Verify cooperative timeout behavior.
+- [x] Verify resource cleanup.
+- [x] Add job and resource limit tests.
+- [x] Run complete regression suite.
 
 ## 11. Backend Day 4 Checklist
 
@@ -487,3 +487,29 @@ backend integration milestone.
 Day 2 backend implementation and local mock-mode
 integration are verified. Production readiness and
 final cross-team acceptance are not established.
+
+## 20. Week 4 Day 3 Verification
+
+- [x] Atomic duplicate retained job ID rejection.
+- [x] Explicit registry storage outcomes.
+- [x] Public job ID validation: 1-200 characters.
+- [x] Configurable request body limits, including chunked requests.
+- [x] Configurable serialized response size limits.
+- [x] Shared admission control across both prediction endpoints.
+- [x] Duplicate active normalized workload rejection.
+- [x] Sequential repeated requests remain supported.
+- [x] Application startup initializes admission resources.
+- [x] Capacity is released after successful and failed execution.
+- [x] Internal queued, running, completed and failed states verified.
+- [x] Public job retrieval remains completed-only.
+
+| Verification | Result |
+| --- | --- |
+| Previous baseline | 456 tests |
+| New Day 3 tests | 21 |
+| Complete regression | 477 passed, 1 warning |
+| Targeted tests | 106 passed |
+| Live API verification | 38/38 passed |
+| Failed tests | 0 |
+
+Acceptance is limited to the synchronous backend prototype.

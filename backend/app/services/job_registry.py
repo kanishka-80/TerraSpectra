@@ -1,5 +1,6 @@
 from collections import OrderedDict
 from dataclasses import dataclass
+from enum import Enum
 from threading import RLock
 from time import monotonic
 from math import isfinite
@@ -21,6 +22,12 @@ class StoredJob:
     @property
     def size_bytes(self) -> int:
         return len(self.payload)
+
+
+class JobStoreOutcome(str, Enum):
+    STORED = "stored"
+    DUPLICATE = "duplicate"
+    OVERSIZED = "oversized"
 
 
 class JobRegistry:
@@ -110,12 +117,18 @@ class JobRegistry:
         self,
         job: FrontendJobStatusSchema,
     ) -> bool:
+        """Preserve the existing boolean storage contract."""
+        return self.store_with_outcome(job) is JobStoreOutcome.STORED
+
+    def store_with_outcome(
+        self,
+        job: FrontendJobStatusSchema,
+    ) -> JobStoreOutcome:
         """
         Store a validated completed analysis.
 
-        Return False when the result cannot be retained
-        within configured storage limits or its ID
-        already exists.
+        Distinguish successful storage, duplicate IDs
+        and oversized results.
         """
 
         if not isinstance(
@@ -145,9 +158,6 @@ class JobRegistry:
 
         payload_size = len(payload)
 
-        if payload_size > self._max_job_bytes:
-            return False
-
         with self._lock:
 
             now = monotonic()
@@ -155,7 +165,10 @@ class JobRegistry:
             self._purge_expired_locked(now)
 
             if job.job_id in self._jobs:
-                return False
+                return JobStoreOutcome.DUPLICATE
+
+            if payload_size > self._max_job_bytes:
+                return JobStoreOutcome.OVERSIZED
 
             while self._jobs and (
                 len(self._jobs) >= self._max_jobs
@@ -178,7 +191,7 @@ class JobRegistry:
 
             self._total_bytes += record.size_bytes
 
-            return True
+            return JobStoreOutcome.STORED
 
     def get(
         self,

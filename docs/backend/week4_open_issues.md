@@ -2,7 +2,7 @@
 # TerraSpectra Backend - Week 4 Open Issues
 
 > Sections 1-11 preserve the Day 1 issue register.
-> Section 12 records the latest Day 2 issue status.
+> Section 13 records the latest Day 3 issue status.
 > Unlisted issues retain their previous status.
 
 
@@ -256,3 +256,29 @@ production security and deployment remain unverified.
 
 The existing TestClient deprecation warning remains
 a non-blocking maintenance issue.
+
+## 13. Week 4 Day 3 Issue Status Update
+
+| Issue | Current status |
+| --- | --- |
+| W4-BE-01 | Request size protection verified locally |
+| W4-BE-02 | Response size limit implemented; memory profiling pending |
+| W4-BE-14 | Duplicate retained job ID handling verified |
+| W4-BE-04 | Local capacity verified; production limits pending |
+| W4-BE-13 | Existing deprecation warning remains |
+| W4-BE-15 | Persistent storage deferred |
+| W4-BE-16 | Job authentication and ownership pending |
+| W4-BE-17 | Explicit retention failure reporting pending |
+| W4-DEP-05 | Production concurrency verification pending |
+| W4-DEP-06 | Process and GPU memory profiling pending |
+
+Existing frontend, ML and data integration blockers remain open.
+
+- Actual trained model inference remains unverified.
+- Public asynchronous execution is unsupported.
+- Job storage and admission control remain process-local.
+- Authentication and job ownership remain unimplemented.
+- Response size checks occur after serialization.
+- Resource limits do not guarantee peak process memory.
+- Cooperative deadlines do not forcibly interrupt blocking operations.
+- Production concurrency, rate limiting and deployment remain pending.

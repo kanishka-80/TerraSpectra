@@ -17,6 +17,10 @@ from backend.app.schemas.analysis import (
 from backend.app.schemas.common import ErrorResponse
 
 
+JOB_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
+MAX_JOB_ID_LENGTH = 200
+
+
 class FrontendAnalysisRequestSchema(
     AnalysisRequestSchema
 ):
@@ -132,6 +136,8 @@ class FrontendJobStatusSchema(BaseModel):
 
     job_id: str = Field(
         min_length=1,
+        max_length=MAX_JOB_ID_LENGTH,
+        pattern=JOB_ID_PATTERN,
     )
 
     status: Literal["completed"] = "completed"

@@ -645,3 +645,41 @@ def test_registry_clear_and_reuse():
     assert registry.total_bytes == (
         serialized_size(first)
     )
+
+
+def test_oversized_duplicate_preserves_original_job():
+    from backend.app.services.job_registry import JobStoreOutcome
+
+    original = make_job("duplicate-test")
+
+    registry = JobRegistry(
+        max_job_bytes=serialized_size(original),
+        max_total_bytes=serialized_size(original),
+    )
+
+    assert registry.store(original) is True
+
+    duplicate = make_job(
+        "duplicate-test",
+        padding="x" * 5000,
+    )
+
+    assert (
+        registry.store_with_outcome(duplicate)
+        is JobStoreOutcome.DUPLICATE
+    )
+
+    assert registry.get(original.job_id) == original
+    assert registry.job_count == 1
+
+    oversized = make_job(
+        "new-oversized-job",
+        padding="x" * 5000,
+    )
+
+    assert (
+        registry.store_with_outcome(oversized)
+        is JobStoreOutcome.OVERSIZED
+    )
+
+    assert registry.get(original.job_id) == original

@@ -1,4 +1,4 @@
-﻿
+
 from datetime import datetime, timezone
 
 from fastapi import (
@@ -27,6 +27,13 @@ from backend.app.services.inference_service import (
     InferenceService,
     inference_service,
 )
+
+
+from backend.app.core.analysis_admission import (
+    ensure_response_size,
+)
+
+from backend.app.schemas.common import ErrorResponse
 
 
 router = APIRouter()
@@ -88,9 +95,16 @@ def get_inference_service(
 @router.post(
     "/predictions",
     response_model=StandardResponseEnvelope,
+    responses={
+        409: {"model": ErrorResponse},
+        413: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
 )
 def create_prediction(
     request: AnalysisRequestSchema,
+    http_request: Request,
     service: InferenceService = Depends(
         get_inference_service
     ),
@@ -105,11 +119,21 @@ def create_prediction(
     internal server error handler.
     """
 
-    result = service.predict(request)
+    admission = http_request.app.state.analysis_admission
 
-    return StandardResponseEnvelope(
-        status="success",
-        timestamp=datetime.now(timezone.utc),
-        job_id=result["job_id"],
-        data=result,
-    )
+    with admission.acquire(request):
+        result = service.predict(request)
+
+        response = StandardResponseEnvelope(
+            status="success",
+            timestamp=datetime.now(timezone.utc),
+            job_id=result["job_id"],
+            data=result,
+        )
+
+        ensure_response_size(
+            response,
+            settings.MAX_ANALYSIS_RESPONSE_BYTES,
+        )
+
+        return response

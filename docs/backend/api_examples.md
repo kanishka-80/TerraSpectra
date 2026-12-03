@@ -490,3 +490,22 @@ Browser clients can read X-Request-ID for allowed origins.
 - Registry retention is best-effort and process-local.
 - CORS is not authentication.
 - Actual trained model inference remains unverified.
+
+## Week 4 Day 3 Resource Protection Examples
+
+| HTTP status | Behavior |
+| --- | --- |
+| 409 | Duplicate retained job ID or identical active workload |
+| 413 | Oversized analysis request |
+| 422 | Invalid request or malformed job ID |
+| 404 | Unknown, expired or evicted job |
+| 503 | Execution capacity unavailable |
+| 504 | Cooperative execution timeout |
+| 500 | Oversized serialized analysis response |
+
+Malformed identifier: GET /api/v1/jobs/invalid%20job
+
+Unknown identifier: GET /api/v1/jobs/unknown-valid-job
+
+Frontend errors preserve error_code and UTC timestamps.
+Legacy error envelopes remain unchanged.

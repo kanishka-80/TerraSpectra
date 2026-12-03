@@ -69,6 +69,26 @@ class Settings(BaseSettings):
         allow_inf_nan=False,
     )
 
+    # HTTP analysis resource limits
+
+    MAX_ANALYSIS_REQUEST_BYTES: int = Field(
+        default=64 * 1024,
+        ge=1024,
+        le=16 * 1024 * 1024,
+    )
+
+    MAX_ANALYSIS_RESPONSE_BYTES: int = Field(
+        default=4 * 1024 * 1024,
+        ge=1024,
+        le=64 * 1024 * 1024,
+    )
+
+    MAX_ACTIVE_ANALYSES: int = Field(
+        default=4,
+        ge=1,
+        le=64,
+    )
+
     # Frontend integration configuration
     # Origins must be explicitly authorized.
 

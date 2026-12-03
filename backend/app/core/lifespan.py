@@ -1,3 +1,4 @@
+from backend.app.core.analysis_admission import AnalysisAdmissionController
 from backend.app.services.job_registry import JobRegistry
 
 
@@ -58,6 +59,10 @@ async def lifespan(app: FastAPI):
     app.state.startup_completed = False
 
     app.state.job_registry = JobRegistry()
+
+    app.state.analysis_admission = AnalysisAdmissionController(
+        settings.MAX_ACTIVE_ANALYSES
+    )
 
 
     app.state.execution_limits = None
