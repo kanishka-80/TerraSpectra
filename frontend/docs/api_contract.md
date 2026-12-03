@@ -1,9 +1,9 @@
 # TerraSpectra — Frontend / Backend / ML API & Data Contract
 
-**Specification Version:** 2.0.0  
-**Effective Date:** Week 3 (25 November – 1 December 2026)  
+**Specification Version:** 2.1.0 (Week 4 Integration Freeze Candidate)  
+**Effective Date:** Week 4 (2–8 December 2026)  
 **Authors:** Ritvik (Frontend/GIS Lead), in alignment with Kanishka (Backend Lead), Harsh (ML Lead), and Khushi (Data Lead)  
-**Status:** Locked for Week 3 Real Model Integration & Bounded Geospatial Inference  
+**Status:** Week 4 Day 1 Baseline Frozen — Pending Final Live Sign-Off from `Kanishka`, `Harsh`, and `khushi` Branches
 
 ---
 
@@ -232,3 +232,14 @@ Confirmed in `ml/configs/classes.yaml` by Harsh:
    - "SAMPLE / MOCK DATA — Sample geometry and placeholder categories. Not real farm locations or validated disease predictions."
 4. When connected to a live backend with real inference, the UI displays:
    - "LIVE MODEL PREDICTION — Model: 3D-CNN Spatial-Spectral Baseline (v0.3.0)"
+
+---
+
+## 8. Week 4 Final Integration Freeze & Cross-Team Confirmations
+
+| Area | Owner & Branch | Frozen Frontend Expectation | Week 4 Day 1 Sign-Off Status |
+| :--- | :--- | :--- | :--- |
+| **API Routes & Job Polling** | Kanishka (`origin/Kanishka`) | `GET /health`, `GET /api/v1/system/status`, `POST /api/v1/analyze`, `GET /api/v1/jobs/{job_id}` (deprecate `/api/v1/status` & `/api/v1/predictions` fallbacks once confirmed) | Pending live check against `Kanishka` branch |
+| **CORS, Limits & Errors** | Kanishka (`origin/Kanishka`) | `max_tiles <= 50`, structured `ErrorResponse` (`status: "error"`, `error_code`, `message`), HTTP 422 JSON validation details, approved local frontend origin | Pending live check against `Kanishka` branch |
+| **Prediction Taxonomy & Scores** | Harsh (`origin/Harsh`) | `classes.yaml` (`healthy`, `stressed`, `unclassified_nodata`), `score`, `score_type` (`softmax_score` / `calibrated_confidence` / `raw_logit`), `uncertainty` (`float \| null`), model name/version/checkpoint | In progress (ML finalizing Days 1–2) |
+| **Geospatial Metadata & Demo Scenes** | Khushi (`origin/khushi`) | `EPSG:4326`, RFC 7946 `[longitude, latitude]`, `scene_id`, `tile_id`, `sensor`, `acquisition_date`, `spatial_resolution_m`, `patch_dimensions`, approved demo `dataset_id`s | In progress (Data/ML finalizing Days 1–2) |
