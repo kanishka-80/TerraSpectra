@@ -436,3 +436,10 @@
 - Created `ml/inference/__init__.py` and `ml/inference/load_model.py` (`load_final_model_bundle`, `save_verified_checkpoint`) with explicit dimension/class validation, checkpoint metadata pairing, non-overwrite protection, `eval()` mode, and CPU/CUDA placement.
 - Created `ml/tests/test_model_loading.py` and ran `python -m unittest discover -s ml/tests -v` -> **`Ran 66 tests in 32.708s` — `OK`** (including fresh-subprocess checkpoint reproducibility).
 - Created `docs/ml/model_loading.md` and kept root `README.md` untouched.
+
+---
+
+## Day 24 (Week 4 Day 3) — Clean Prediction Interface & Inference Implementation (2026-12-04)
+- Created `ml/inference/schemas.py` (`SamplePrediction`, `BatchPredictionResponse`) and `ml/inference/predict.py` (`predict_batch`, `predict_single`, `PredictionError`) with strict tensor/contract validation, no-gradient `torch.inference_mode()` execution, Softmax probability conversion, and provisional class-ID mapping (`{{0: 'healthy', 1: 'stressed'}}`).
+- Created `ml/tests/test_prediction.py` and ran `python -m unittest discover -s ml/tests -v` -> **`Ran 71 tests in 28.968s` — `OK`**.
+- Created `docs/ml/prediction_interface.md` and kept root `README.md` untouched.
