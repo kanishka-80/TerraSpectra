@@ -35,9 +35,11 @@ export function usePrediction() {
   const [viewModel, setViewModel] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
   const [errorCode, setErrorCode] = useState(null);
+  const [errorRequestId, setErrorRequestId] = useState(null);
   const [jobStatus, setJobStatus] = useState(null);
   const [jobProgress, setJobProgress] = useState(null);
   const [systemStatus, setSystemStatus] = useState(null);
+  const [systemStatusError, setSystemStatusError] = useState(null);
 
   const pollAbortRef = useRef(null);
 
@@ -66,6 +68,7 @@ export function usePrediction() {
       setViewModel(null);
       setErrorMessage(null);
       setErrorCode(null);
+      setErrorRequestId(null);
       setJobStatus(null);
       setJobProgress(null);
 
@@ -121,6 +124,7 @@ export function usePrediction() {
         setJobStatus(JOB_STATUS.FAILED);
         setErrorMessage(err?.message || "Failed to complete prediction analysis.");
         setErrorCode(err?.errorCode || "ANALYSIS_FAILED");
+        setErrorRequestId(err?.requestId || null);
         setStatus("error");
       }
     },
@@ -177,9 +181,21 @@ export function usePrediction() {
    * Check backend system operational status and store readiness details.
    */
   const checkBackendStatus = useCallback(async () => {
-    const statusInfo = await checkSystemStatus();
-    setSystemStatus(statusInfo);
-    return statusInfo;
+    setSystemStatusError(null);
+    try {
+      const statusInfo = await checkSystemStatus();
+      setSystemStatus(statusInfo);
+      return statusInfo;
+    } catch (err) {
+      setSystemStatus(null);
+      setSystemStatusError({
+        message: err?.message || "Unable to reach backend system status endpoint.",
+        errorCode: err?.errorCode || "STATUS_PROBE_FAILED",
+        requestId: err?.requestId || null,
+        status: err?.status ?? 0,
+      });
+      throw err;
+    }
   }, []);
 
   /**
@@ -192,6 +208,7 @@ export function usePrediction() {
     setViewModel(null);
     setErrorMessage(null);
     setErrorCode(null);
+    setErrorRequestId(null);
     setJobStatus(null);
     setJobProgress(null);
   }, []);
@@ -202,9 +219,11 @@ export function usePrediction() {
     viewModel,
     errorMessage,
     errorCode,
+    errorRequestId,
     jobStatus,
     jobProgress,
     systemStatus,
+    systemStatusError,
     isMockMode: USE_MOCK,
     isIdle: status === "idle",
     isLoading: status === "loading",

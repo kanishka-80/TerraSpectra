@@ -71,20 +71,30 @@ export function createEmptyViewModel(notice = "No prediction data available.") {
  * @param {boolean} [parentIsMock=false] - Whether the parent payload was tagged as mock
  * @returns {object} Normalized PredictionFeatureViewModel
  */
-export function adaptFeature(rawFeature, parentIsMock = false) {
+export function adaptFeature(
+  rawFeature,
+  parentIsMock = false,
+  parentIsSampleFixture = false
+) {
   if (!rawFeature || typeof rawFeature !== "object") {
     return null;
   }
 
   const props = rawFeature.properties || rawFeature;
-  const rawClass = String(props.class || props.predicted_class || "demo").toLowerCase();
+  const rawClass = String(
+    props.class || props.predicted_class || rawFeature.className || "demo"
+  ).toLowerCase();
 
   // Resilient class resolution with fallback for unknown classes
   const knownMeta = CLASS_METADATA[rawClass];
   const isUnknown = !knownMeta;
   const classMeta = knownMeta || {
     id: 999,
-    name: props.class || props.predicted_class || "Unknown Category",
+    name:
+      props.class ||
+      props.predicted_class ||
+      rawFeature.classDisplayName ||
+      "Unknown Category",
     isAlert: false,
     color: [160, 160, 160, 180],
     hex: "#a0a0a0",
@@ -100,7 +110,8 @@ export function adaptFeature(rawFeature, parentIsMock = false) {
       ? props.confidence
       : null;
 
-  const scoreType = props.score_type || SCORE_TYPES.SOFTMAX_SCORE;
+  const scoreType =
+    props.score_type || rawFeature.scoreType || SCORE_TYPES.SOFTMAX_SCORE;
   const uncertainty =
     typeof props.uncertainty === "number" && !Number.isNaN(props.uncertainty)
       ? props.uncertainty
@@ -116,20 +127,23 @@ export function adaptFeature(rawFeature, parentIsMock = false) {
       rawGeom.coordinates.length > 0
   );
 
-  const featureMeta = props.metadata || {};
+  const featureMeta = props.metadata || rawFeature.metadata || {};
 
   return {
     id:
       rawFeature.id ||
       props.tile_id ||
       props.feature_id ||
+      featureMeta.tileId ||
       `feat-${Math.random().toString(36).substring(2, 9)}`,
     stableId:
+      rawFeature.stableId ||
       props.tile_id ||
       props.feature_id ||
+      featureMeta.tileId ||
       rawFeature.id ||
       "Unspecified ID",
-    label: props.label || props.tile_id || "Unnamed Feature",
+    label: props.label || props.tile_id || featureMeta.tileId || "Unnamed Feature",
     className: rawClass,
     classDisplayName: classMeta.name,
     isAlert: Boolean(classMeta.isAlert),
@@ -142,28 +156,47 @@ export function adaptFeature(rawFeature, parentIsMock = false) {
     scores: props.scores && typeof props.scores === "object" ? props.scores : null,
     uncertainty,
     metadata: {
-      sceneId: featureMeta.scene_id || props.scene_id || null,
-      tileId: featureMeta.tile_id || props.tile_id || null,
+      sceneId: featureMeta.scene_id || featureMeta.sceneId || props.scene_id || null,
+      tileId: featureMeta.tile_id || featureMeta.tileId || props.tile_id || null,
       sensor: featureMeta.sensor || props.sensor || "Pending confirmation",
       acquisitionDate:
-        featureMeta.acquisition_date || props.acquisition_date || null,
+        featureMeta.acquisition_date ||
+        featureMeta.acquisitionDate ||
+        props.acquisition_date ||
+        null,
       crs: featureMeta.crs || props.crs || "EPSG:4326",
       dimensions: featureMeta.dimensions || props.dimensions || null,
       spatialResolutionM:
         typeof featureMeta.spatial_resolution_m === "number"
           ? featureMeta.spatial_resolution_m
+          : typeof featureMeta.spatialResolutionM === "number"
+          ? featureMeta.spatialResolutionM
           : typeof props.spatial_resolution_m === "number"
           ? props.spatial_resolution_m
           : null,
-      modelName: featureMeta.model_name || props.model_name || null,
-      modelVersion: featureMeta.model_version || props.model_version || null,
+      modelName:
+        featureMeta.model_name || featureMeta.modelName || props.model_name || null,
+      modelVersion:
+        featureMeta.model_version ||
+        featureMeta.modelVersion ||
+        props.model_version ||
+        null,
       checkpoint: featureMeta.checkpoint || props.checkpoint || null,
       executionDevice:
-        featureMeta.execution_device || props.execution_device || null,
+        featureMeta.execution_device ||
+        featureMeta.executionDevice ||
+        props.execution_device ||
+        null,
     },
     geometry: isValidGeometry ? rawGeom : null,
     hasGeometry: isValidGeometry,
     _isMock: Boolean(props._isMock || rawFeature._isMock || parentIsMock),
+    _isSampleFixture: Boolean(
+      props._isSampleFixture ||
+        rawFeature._isSampleFixture ||
+        featureMeta._isSampleFixture ||
+        parentIsSampleFixture
+    ),
   };
 }
 
@@ -237,7 +270,25 @@ export function adaptPredictionResponse(rawResponse) {
       rawResponse._isMock
   );
 
-  const data = payload.data || payload;
+  const isSampleFixture = Boolean(
+    payload._isSampleFixture ||
+      payload.data?.metadata?._isSampleFixture ||
+      rawResponse._isSampleFixture
+  );
+
+  const data = payload.data === null ? null : payload.data || payload;
+  if (!data || typeof data !== "object") {
+    const emptyVm = createEmptyViewModel(
+      payload.message || "Prediction response returned no data payload."
+    );
+    emptyVm.jobId = payload.job_id || rawResponse.job_id || null;
+    emptyVm.timestamp = payload.timestamp || rawResponse.timestamp || null;
+    emptyVm.isMock = isMock;
+    emptyVm._isSampleFixture = isSampleFixture;
+    emptyVm.raw = rawResponse;
+    return emptyVm;
+  }
+
   const rawMetadata = data.metadata || {};
   const rawMetrics = data.metrics || {};
   const rawFeatures = Array.isArray(data.features)
@@ -248,7 +299,7 @@ export function adaptPredictionResponse(rawResponse) {
 
   // Adapt features safely
   const adaptedFeatures = rawFeatures
-    .map((f) => adaptFeature(f, isMock))
+    .map((f) => adaptFeature(f, isMock, isSampleFixture))
     .filter(Boolean);
 
   const totalFeatures = adaptedFeatures.length;
@@ -317,6 +368,7 @@ export function adaptPredictionResponse(rawResponse) {
     status: totalFeatures > 0 ? "success" : "empty",
     timestamp: payload.timestamp || rawResponse.timestamp || null,
     isMock,
+    _isSampleFixture: isSampleFixture,
     message: payload.message || null,
     metadata: {
       sceneId: rawMetadata.scene_id || rawMetadata.sceneId || null,

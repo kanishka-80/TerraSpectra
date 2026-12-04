@@ -59,27 +59,39 @@ export default function Dashboard() {
   const {
     runAnalysis,
     isLoading,
+    isEmpty,
     isError,
     errorMessage,
+    errorCode,
+    errorRequestId,
     viewModel,
     jobStatus,
     jobProgress,
     systemStatus,
+    systemStatusError,
     checkBackendStatus,
     isMockMode,
     reset,
   } = usePrediction();
 
-  useEffect(() => {
+  const handleRecheckStatus = useCallback(() => {
     checkBackendStatus().catch(() => {
-      // System status probe is advisory; inference errors are surfaced explicitly
+      // System status error is captured in systemStatusError
     });
   }, [checkBackendStatus]);
+
+  useEffect(() => {
+    handleRecheckStatus();
+  }, [handleRecheckStatus]);
+
+  const showSampleFallback =
+    isMockMode && !viewModel && !isLoading && !isError && !isEmpty;
 
   const isDemoMode = Boolean(
     isMockMode ||
       viewModel?.isMock ||
-      systemStatus?.active_adapter === "mock"
+      systemStatus?.active_adapter === "mock" ||
+      showSampleFallback
   );
 
   const modelNotReady =
@@ -90,10 +102,12 @@ export default function Dashboard() {
       ? Math.max(0, Math.min(100, Math.round(jobProgress * 100)))
       : null;
 
-  // Active features: use adapted view model features if analysis ran, else default sample features
+  // Active features: never display stale/sample features on error, empty result, or live idle state
   const activeFeatures = viewModel?.features?.length
     ? viewModel.features
-    : SAMPLE_FEATURES;
+    : showSampleFallback
+    ? SAMPLE_FEATURES
+    : [];
 
   // Selected dataset config
   const currentDataset =
@@ -122,13 +136,32 @@ export default function Dashboard() {
         f.properties?.class === "stressed"
     ).length;
 
+  const sampleMeanScore = showSampleFallback
+    ? SAMPLE_FEATURES.reduce((sum, f) => {
+        const val = f.properties?.score ?? f.properties?.confidence;
+        return typeof val === "number" ? sum + val : sum;
+      }, 0) / SAMPLE_FEATURES.length
+    : null;
+
   const scoreFormatted =
     typeof viewModel?.metrics?.meanScore === "number"
       ? formatModelScore(
           viewModel.metrics.meanScore,
           viewModel.metrics.scoreType
         ).formatted
-      : "89.2%";
+      : typeof sampleMeanScore === "number"
+      ? formatModelScore(sampleMeanScore).formatted
+      : "--";
+
+  const formattedErrorMessage = isError
+    ? [
+        errorCode ? `[${errorCode}]` : null,
+        errorMessage || "Prediction analysis failed.",
+        errorRequestId ? `(Request ID: ${errorRequestId})` : null,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : null;
 
   return (
     <div className="prediction-dashboard" role="main" aria-label="Prediction Dashboard">
@@ -137,7 +170,7 @@ export default function Dashboard() {
         <div className="dashboard-title-area">
           <div className="dashboard-eyebrow">
             <Activity size={14} />
-            <span>HYPERSPECTRAL WORKSPACE • WEEK 3</span>
+            <span>HYPERSPECTRAL WORKSPACE • WEEK 4</span>
           </div>
           <h2>Prediction Exploration Dashboard</h2>
           <p className="dashboard-subtitle">
@@ -206,7 +239,9 @@ export default function Dashboard() {
           {/* System Readiness & Mode Badge */}
           {systemStatus?.model_metadata?.device && (
             <div
-              className="dashboard-readiness-pill"
+              className={`dashboard-readiness-pill ${
+                modelNotReady ? "pill-warn" : ""
+              }`}
               title={`Adapter: ${systemStatus.active_adapter || "unknown"} | Model: ${
                 systemStatus.model_metadata?.name || "Standard"
               }`}
@@ -235,6 +270,27 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Live Backend Status Probe Warning */}
+      {!isMockMode && systemStatusError && (
+        <div className="dashboard-status-warning" role="status">
+          <div className="status-warning-text">
+            <AlertTriangle size={16} />
+            <span>
+              Backend status check failed ({systemStatusError.errorCode}):{" "}
+              {systemStatusError.message}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="status-recheck-btn"
+            onClick={handleRecheckStatus}
+          >
+            <RotateCcw size={13} />
+            <span>Recheck Backend</span>
+          </button>
+        </div>
+      )}
 
       {/* Asynchronous Job Progress Bar */}
       {isLoading &&
@@ -315,7 +371,7 @@ export default function Dashboard() {
           features={activeFeatures}
           isDemo={isDemoMode}
           isLoading={isLoading}
-          errorMessage={isError ? errorMessage : null}
+          errorMessage={formattedErrorMessage}
           onRetry={handleRunAnalysis}
         />
       </div>

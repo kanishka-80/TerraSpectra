@@ -10,12 +10,14 @@ import assert from "node:assert/strict";
 import {
   checkHealth,
   checkSystemStatus,
+  runBackendSmokeCheck,
   submitAnalysis,
   getJobStatus,
   pollJobUntilComplete,
   generateMockAnalysisResponse,
   ENDPOINTS,
 } from "../predictionService.js";
+import { ApiError } from "../apiClient.js";
 
 describe("predictionService", () => {
   it("should have confirmed endpoint paths aligned with backend specification", () => {
@@ -152,5 +154,55 @@ describe("predictionService", () => {
         }),
       { errorCode: "JOB_POLL_TIMEOUT" }
     );
+  });
+
+  it("should reject non-positive max_tiles in submitAnalysis", async () => {
+    await assert.rejects(() => submitAnalysis({ max_tiles: 0 }), {
+      errorCode: "INVALID_MAX_TILES",
+    });
+  });
+
+  it("should pass runBackendSmokeCheck in mock mode", async () => {
+    const report = await runBackendSmokeCheck();
+
+    assert.equal(report.ok, true);
+    assert.equal(report.isMock, true);
+    assert.equal(report.healthOk, true);
+    assert.equal(report.statusOk, true);
+    assert.equal(report.modelReady, true);
+    assert.equal(report.activeAdapter, "mock");
+    assert.equal(report.error, null);
+  });
+
+  it("should flag model_ready: false in runBackendSmokeCheck for live server", async () => {
+    const report = await runBackendSmokeCheck({
+      fetchHealth: async () => ({ status: "healthy" }),
+      fetchStatus: async () => ({
+        status: "degraded",
+        model_ready: false,
+        active_adapter: "none",
+        model_metadata: { device: "cpu" },
+      }),
+    });
+
+    assert.equal(report.ok, false);
+    assert.equal(report.healthOk, true);
+    assert.equal(report.statusOk, true);
+    assert.equal(report.modelReady, false);
+    assert.equal(report.activeAdapter, "none");
+  });
+
+  it("should return structured error details when backend is unreachable in runBackendSmokeCheck", async () => {
+    const report = await runBackendSmokeCheck({
+      fetchHealth: async () => {
+        throw new ApiError("Connection refused", 0, "NETWORK_ERROR");
+      },
+      fetchStatus: async () => ({ status: "operational", model_ready: true }),
+    });
+
+    assert.equal(report.ok, false);
+    assert.equal(report.healthOk, false);
+    assert.equal(report.error?.errorCode, "NETWORK_ERROR");
+    assert.equal(report.error?.message, "Connection refused");
   });
 });

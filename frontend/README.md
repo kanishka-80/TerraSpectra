@@ -107,14 +107,16 @@ Aligned with `ml/configs/classes.yaml` by Harsh:
 ```text
 frontend/
 ├── docs/
-│   ├── api_contract.md              # Frontend/Backend/ML contract specification (v2.0.0)
+│   ├── api_contract.md              # Frontend/Backend/ML contract specification (v2.1.0)
+│   ├── final_integration_checklist.md # Week 4 final integration audit & cross-team checklist
 │   ├── model_output_contract.md     # Week 3 ML, GIS & backend alignment contract (v2.0.0)
 │   ├── integration_test_notes.md    # Week 2 integration test report
 │   ├── week2_handoff.md             # Week 2 handoff report
 │   ├── week2_notes.md               # Week 2 daily execution log (Days 1–7)
 │   ├── week3_integration_notes.md   # Week 3 integration & edge-case verification report
 │   ├── week3_handoff.md             # Week 3 final handoff report
-│   └── week3_notes.md               # Week 3 daily execution log (Days 1–7)
+│   ├── week3_notes.md               # Week 3 daily execution log (Days 1–7)
+│   └── week4_notes.md               # Week 4 integration & verification log
 ├── public/                          # Static assets & SVG icons
 ├── src/
 │   ├── adapters/

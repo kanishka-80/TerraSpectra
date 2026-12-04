@@ -237,7 +237,7 @@ function SettingsPage() {
 
           <div className="stg-about-block">
             {[
-              { label: "Version",   value: "2.0.0 · Week 2 Build" },
+              { label: "Version",   value: "2.1.0 · Week 4 Integration" },
               { label: "Frontend",  value: "React 19 + Vite 8" },
               { label: "Developer", value: "Ritik" },
               { label: "Dataset",   value: "Authentic Agricultural Rice Dataset" },

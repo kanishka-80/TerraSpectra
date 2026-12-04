@@ -2,7 +2,7 @@
 
 **Owner:** Ritvik (Frontend & GIS Engineering)  
 **Branch:** `Ritik`  
-**Schedule:** Week 4 (2–8 December 2026) — Day 1 Audit  
+**Schedule:** Week 4 (2–8 December 2026) — Day 2 Frontend Hardening (Pending Live Backend Sync)  
 **Contract Reference:** `frontend/docs/api_contract.md` (v2.1.0), `frontend/docs/model_output_contract.md` (v2.0.0)
 
 ---
@@ -21,9 +21,9 @@
 
 | Endpoint | Frontend Implementation (`predictionService.js`) | Contract Alignment | Action Needed (Week 4) |
 | :--- | :--- | :--- | :--- |
-| `GET /health` | `checkHealth()` → `ENDPOINTS.HEALTH` | Aligned | Verify against live FastAPI server (Day 2). |
-| `GET /api/v1/system/status` | `checkSystemStatus()` → `ENDPOINTS.SYSTEM_STATUS` (404 fallback to `/api/v1/status`) | Partial | Confirm `model_ready`, `active_adapter`, `model_metadata` with Kanishka; remove temporary `/api/v1/status` fallback if deprecated. |
-| `POST /api/v1/analyze` | `submitAnalysis()` → `ENDPOINTS.ANALYZE` (404 fallback to `/api/v1/predictions`) | Partial | Confirm `AnalysisRequestSchema` (`dataset_id`, `sensor_name`, `bounding_box`, `include_uncertainty`, `max_tiles`) and remove `/api/v1/predictions` fallback if deprecated. |
+| `GET /health` | `checkHealth()` & `runBackendSmokeCheck()` → `ENDPOINTS.HEALTH` | Aligned | Verify against live FastAPI server once Kanishka provides URL. |
+| `GET /api/v1/system/status` | `checkSystemStatus()` & `runBackendSmokeCheck()` → `ENDPOINTS.SYSTEM_STATUS` (legacy `/api/v1/status` fallback already removed) | Aligned (Pending Live) | Confirm `model_ready`, `active_adapter`, `model_metadata` with Kanishka; `Dashboard.jsx` now surfaces live probe failures with `Recheck Backend`. |
+| `POST /api/v1/analyze` | `submitAnalysis()` → `ENDPOINTS.ANALYZE` (legacy `/api/v1/predictions` fallback already removed; validates `bounding_box` & `max_tiles`) | Aligned (Pending Live) | Confirm `AnalysisRequestSchema` (`dataset_id`, `sensor_name`, `bounding_box`, `include_uncertainty`, `max_tiles`) with Kanishka on live server. |
 | `GET /api/v1/jobs/{job_id}` | `getJobStatus()` & `pollJobUntilComplete()` → `ENDPOINTS.JOBS` | Aligned | Verify live `queued` → `running` → `completed`/`failed` transitions and polling limits with Kanishka (Day 2). |
 | `POST /predict` | `predictDisease()` → `ENDPOINTS.PREDICT_SCAN` | Legacy Leaf Scanner | Confirm with Kanishka whether `/predict` remains active for `Crop Scanner` or is out of Week 4 hyperspectral scope. |
 
@@ -65,8 +65,9 @@
 4. **Select Feature & Verify Honest Semantics (`DetailsPanel.jsx` & `ModelMetadata.jsx`):**
    - Click a tile/point to inspect class label, explicit score label (`Softmax Score` / `Calibrated Confidence` / `Raw Model Score`), `± uncertainty%` (or `"Not estimated"`), multi-class breakdown, and model/CRS provenance.
    - Verify no unsupported disease diagnosis claims appear on generic vegetation stress alerts.
-5. **Failure & Edge-Case Resilience:**
-   - Confirm clean error banner + retry action without stale previous/sample features when backend is unreachable, times out, returns HTTP 422/500, or reports `MODEL_NOT_READY`.
+5. **Failure & Edge-Case Resilience (Hardened Day 2):**
+   - `Dashboard.jsx` clears sample/stale features (`[]`) on `isError`, `isEmpty`, and live idle states, formats `[errorCode]` + `X-Request-ID`, and surfaces live `/api/v1/system/status` probe errors with a `Recheck Backend` button.
+   - Live smoke verification against unreachable server, HTTP 422/500, and `MODEL_NOT_READY` pending Kanishka's live FastAPI URL.
 
 ### Approved Demonstration Scenes & Fixtures (Pending Khushi/Harsh Confirmation)
 - **Live / Approved Scene IDs (Target):** `AVIRIS_CHENNAI_RICE_01`, `AVIRIS_CHENNAI_RICE_02` (to be confirmed with Khushi).

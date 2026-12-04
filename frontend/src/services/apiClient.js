@@ -34,28 +34,40 @@ export const DEFAULT_TIMEOUT_MS = 15000;
 // ─── ERROR PARSER ─────────────────────────────────────────────────────────────
 
 /**
- * Custom error class with structured HTTP and backend details.
+ * Custom error class with structured HTTP, backend, and correlation details.
  */
 export class ApiError extends Error {
-  constructor(message, status = 500, errorCode = "API_ERROR", details = null) {
+  constructor(
+    message,
+    status = 500,
+    errorCode = "API_ERROR",
+    details = null,
+    requestId = null
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errorCode = errorCode;
     this.details = details;
+    this.requestId = requestId;
   }
 }
 
 /**
  * Parse an HTTP fetch Response consistently.
- * Extracts JSON error details, Pydantic validation errors, or raw text.
+ * Extracts JSON payloads, FastAPI/Pydantic validation errors, structured
+ * TerraSpectra error envelopes, and optional correlation ID headers.
  *
  * @param {Response} response
  * @returns {Promise<any>}
  */
-async function handleResponse(response) {
-  const contentType = response.headers.get("content-type") ?? "";
-  const isJson = contentType.includes("application/json");
+export async function handleResponse(response) {
+  const contentType = response.headers?.get("content-type") ?? "";
+  const requestId =
+    response.headers?.get("x-request-id") ||
+    response.headers?.get("x-correlation-id") ||
+    null;
+  const isJson = contentType.toLowerCase().includes("application/json");
 
   if (!response.ok) {
     let errorMessage = `HTTP ${response.status} ${response.statusText}`;
@@ -67,19 +79,19 @@ async function handleResponse(response) {
         const errorBody = await response.json();
         details = errorBody;
 
-        if (errorBody.message) {
+        if (errorBody?.message) {
           errorMessage = errorBody.message;
-        } else if (Array.isArray(errorBody.detail)) {
+        } else if (Array.isArray(errorBody?.detail)) {
           // FastAPI / Pydantic validation errors
           errorMessage = errorBody.detail
             .map((err) => `${err.loc ? err.loc.join(".") + ": " : ""}${err.msg}`)
             .join("; ");
           errorCode = "VALIDATION_ERROR";
-        } else if (typeof errorBody.detail === "string") {
+        } else if (typeof errorBody?.detail === "string") {
           errorMessage = errorBody.detail;
         }
 
-        if (errorBody.error_code) {
+        if (errorBody?.error_code) {
           errorCode = errorBody.error_code;
         }
       } catch {
@@ -88,16 +100,45 @@ async function handleResponse(response) {
     } else {
       try {
         const rawText = await response.text();
-        if (rawText) errorMessage += `: ${rawText}`;
+        if (rawText) errorMessage += `: ${rawText.slice(0, 200)}`;
       } catch {
         /* ignore */
       }
     }
 
-    throw new ApiError(errorMessage, response.status, errorCode, details);
+    throw new ApiError(errorMessage, response.status, errorCode, details, requestId);
   }
 
-  return isJson ? response.json() : response.text();
+  if (isJson) {
+    try {
+      return await response.json();
+    } catch {
+      throw new ApiError(
+        "Malformed JSON response received from backend.",
+        response.status,
+        "INVALID_RESPONSE",
+        null,
+        requestId
+      );
+    }
+  }
+
+  const rawText = await response.text();
+  if (!rawText || !rawText.trim()) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    throw new ApiError(
+      "Expected JSON response from backend but received invalid payload.",
+      response.status,
+      "INVALID_RESPONSE",
+      { contentType },
+      requestId
+    );
+  }
 }
 
 // ─── HTTP REQUEST HELPERS ─────────────────────────────────────────────────────
@@ -182,6 +223,7 @@ export async function apiPost(path, body, isFormData = false, timeoutMs = DEFAUL
 export default {
   apiGet,
   apiPost,
+  handleResponse,
   ApiError,
   USE_MOCK,
   BASE_URL,

@@ -1,7 +1,7 @@
 /**
- * TerraSpectra — Prediction Service (Week 3 Integration)
+ * TerraSpectra — Prediction Service (Week 4 Final Integration)
  *
- * Implements full backend integration with Kanishka's FastAPI backend:
+ * Implements the frozen backend contract (`frontend/docs/api_contract.md` v2.1.0):
  *   • Health check: GET /health
  *   • System status: GET /api/v1/system/status
  *   • Analysis inference: POST /api/v1/analyze (AnalysisRequestSchema)
@@ -14,17 +14,19 @@
 
 import { apiGet, apiPost, ApiError, USE_MOCK } from "./apiClient.js";
 import { SAMPLE_FEATURES } from "../map/layers/predictionLayer.js";
-import { JOB_STATUS, SCORE_TYPES } from "../types/prediction.js";
+import {
+  JOB_STATUS,
+  SCORE_TYPES,
+  isValidBoundingBox,
+} from "../types/prediction.js";
 
-// ─── ENDPOINTS ────────────────────────────────────────────────────────────────
+// ─── ENDPOINTS (Frozen Week 4 Contract) ───────────────────────────────────────
 
 export const ENDPOINTS = {
   HEALTH: "/health",
   SYSTEM_STATUS: "/api/v1/system/status",
-  STATUS: "/api/v1/status",
   ANALYZE: "/api/v1/analyze",
   JOBS: "/api/v1/jobs",
-  PREDICTIONS: "/api/v1/predictions",
   PREDICT_SCAN: "/predict",
 };
 
@@ -202,21 +204,14 @@ export async function checkHealth() {
 }
 
 /**
- * Check backend operational status and version.
+ * Check backend operational status, version, and ML model readiness.
  * @returns {Promise<object>}
  */
 export async function checkSystemStatus() {
   if (USE_MOCK) {
     return MOCK_SYSTEM_STATUS_RESPONSE;
   }
-  try {
-    return await apiGet(ENDPOINTS.SYSTEM_STATUS);
-  } catch (err) {
-    if (err && err.status === 404) {
-      return apiGet(ENDPOINTS.STATUS);
-    }
-    throw err;
-  }
+  return apiGet(ENDPOINTS.SYSTEM_STATUS);
 }
 
 /**
@@ -227,21 +222,107 @@ export async function checkSystemStatus() {
  * @param {string} [payload.sensor_name]
  * @param {number[]} [payload.bounding_box] - [min_lon, min_lat, max_lon, max_lat]
  * @param {boolean} [payload.include_uncertainty=true]
- * @returns {Promise<object>} StandardResponseEnvelope
+ * @param {number} [payload.max_tiles=50]
+ * @param {boolean} [payload.async_execution=false]
+ * @returns {Promise<object>} StandardResponseEnvelope or JobStatusEnvelope
  */
 export async function submitAnalysis(payload = {}) {
+  if (
+    payload?.bounding_box !== undefined &&
+    !isValidBoundingBox(payload.bounding_box)
+  ) {
+    throw new ApiError(
+      "Invalid EPSG:4326 bounding_box coordinates: expected [min_lon, min_lat, max_lon, max_lat].",
+      400,
+      "INVALID_BOUNDING_BOX"
+    );
+  }
+
+  if (
+    payload?.max_tiles !== undefined &&
+    (!Number.isInteger(payload.max_tiles) || payload.max_tiles < 1)
+  ) {
+    throw new ApiError(
+      "Invalid max_tiles guardrail: expected a positive integer.",
+      400,
+      "INVALID_MAX_TILES"
+    );
+  }
+
   if (USE_MOCK) {
     // Simulate brief network latency for realistic UI state handling
     await new Promise((resolve) => setTimeout(resolve, 350));
     return generateMockAnalysisResponse(payload);
   }
+  return apiPost(ENDPOINTS.ANALYZE, payload);
+}
+
+/**
+ * Run a lightweight Day 2 contract smoke check against /health and /api/v1/system/status.
+ * Returns a structured diagnostic summary without throwing on backend errors.
+ *
+ * @param {object} [options]
+ * @param {() => Promise<object>} [options.fetchHealth=checkHealth]
+ * @param {() => Promise<object>} [options.fetchStatus=checkSystemStatus]
+ * @returns {Promise<object>}
+ */
+export async function runBackendSmokeCheck(options = {}) {
+  const { fetchHealth = checkHealth, fetchStatus = checkSystemStatus } = options;
+  const checkedAt = new Date().toISOString();
+
   try {
-    return await apiPost(ENDPOINTS.ANALYZE, payload);
+    const [health, systemStatus] = await Promise.all([
+      fetchHealth(),
+      fetchStatus(),
+    ]);
+
+    const healthOk =
+      Boolean(health) &&
+      ["healthy", "ok", "operational"].includes(
+        String(health.status || "").toLowerCase()
+      );
+    const statusOk =
+      Boolean(systemStatus) &&
+      typeof systemStatus.model_ready === "boolean";
+    const modelReady = systemStatus?.model_ready ?? null;
+    const activeAdapter = systemStatus?.active_adapter ?? null;
+    const isMock = Boolean(
+      USE_MOCK ||
+        health?._isMock ||
+        systemStatus?._isMock ||
+        activeAdapter === "mock"
+    );
+
+    return {
+      ok: Boolean(healthOk && statusOk && modelReady !== false),
+      isMock,
+      healthOk,
+      statusOk,
+      modelReady,
+      activeAdapter,
+      executionDevice: systemStatus?.model_metadata?.device ?? null,
+      modelMetadata: systemStatus?.model_metadata ?? null,
+      checkedAt,
+      error: null,
+    };
   } catch (err) {
-    if (err && err.status === 404) {
-      return apiPost(ENDPOINTS.PREDICTIONS, payload);
-    }
-    throw err;
+    return {
+      ok: false,
+      isMock: USE_MOCK,
+      healthOk: false,
+      statusOk: false,
+      modelReady: null,
+      activeAdapter: null,
+      executionDevice: null,
+      modelMetadata: null,
+      checkedAt,
+      error: {
+        message: err?.message || "Backend smoke check failed.",
+        errorCode: err?.errorCode || "SMOKE_CHECK_FAILED",
+        status: err?.status ?? 0,
+        requestId: err?.requestId ?? null,
+      },
+    };
   }
 }
 
@@ -300,7 +381,16 @@ export async function pollJobUntilComplete(jobId, options = {}) {
     }
 
     const jobEnvelope = await fetchStatus(jobId);
-    const status = String(jobEnvelope?.status || "").toLowerCase();
+    if (!jobEnvelope || typeof jobEnvelope !== "object" || !jobEnvelope.status) {
+      throw new ApiError(
+        `Invalid job status envelope received for job ${jobId}.`,
+        502,
+        "INVALID_JOB_ENVELOPE",
+        { jobId }
+      );
+    }
+
+    const status = String(jobEnvelope.status).toLowerCase();
 
     if (typeof onProgress === "function") {
       onProgress(jobEnvelope);
@@ -351,6 +441,7 @@ export default {
   ENDPOINTS,
   checkHealth,
   checkSystemStatus,
+  runBackendSmokeCheck,
   submitAnalysis,
   getJobStatus,
   pollJobUntilComplete,

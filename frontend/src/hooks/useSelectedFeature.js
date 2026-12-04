@@ -11,21 +11,21 @@
  */
 
 import { useState, useCallback, useMemo } from "react";
-import { normalizePredictionFeature } from "../types/prediction.js";
+import { adaptFeature } from "../adapters/predictionAdapter.js";
 
 export function useSelectedFeature(initialFeature = null) {
   const [rawSelected, setRawSelected] = useState(initialFeature);
   const [rawHovered, setRawHovered] = useState(null);
 
-  /** Normalized selected feature record. */
+  /** Adapted & normalized selected feature record. */
   const selectedFeature = useMemo(
-    () => (rawSelected ? normalizePredictionFeature(rawSelected) : null),
+    () => (rawSelected ? adaptFeature(rawSelected) : null),
     [rawSelected]
   );
 
-  /** Normalized hovered feature record. */
+  /** Adapted & normalized hovered feature record. */
   const hoveredFeature = useMemo(
-    () => (rawHovered ? normalizePredictionFeature(rawHovered) : null),
+    () => (rawHovered ? adaptFeature(rawHovered) : null),
     [rawHovered]
   );
 
