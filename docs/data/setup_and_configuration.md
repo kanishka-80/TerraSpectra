@@ -63,3 +63,19 @@ reproducibility.
 PyTorch-dependent tests require a compatible PyTorch installation.
 Their skipped status must not be described as a successful
 PyTorch integration test.
+
+## PyTorch setup and verification
+
+PyTorch is an optional dependency for the ML DataLoader integration.
+The core raster and preprocessing dependencies remain in ml/requirements.txt.
+
+For Windows CPU-only setup, install PyTorch using:
+`.venv/Scripts/pip.exe install torch --index-url https://download.pytorch.org/whl/cpu`
+
+On 2026-12-04, the local environment used Python 3.14.7 and PyTorch 2.15.0+cpu.
+The full test suite reported 133 passed, 1 skipped, and 4 subtests passed.
+The skipped test checks the missing-PyTorch error path and is expected when
+PyTorch is installed. Both PyTorch-dependent DataLoader tests passed.
+
+These results verify software behavior in this local environment; they do
+not establish real-scene validation or model accuracy.

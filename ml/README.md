@@ -84,3 +84,15 @@ PYTHONPATH=ml/src ./.venv/Scripts/python.exe -m unittest ml.tests.test_raster_re
 
 - `docs/dataset/tensor-contract.md`
 - `docs/dataset/gis-handoff.md`
+
+## Optional PyTorch DataLoader dependency
+
+PyTorch is required for the PyTorch DataLoader functionality and is
+intentionally not included in the core ml/requirements.txt.
+
+For Windows CPU-only setup, install it using:
+`.venv/Scripts/pip.exe install torch --index-url https://download.pytorch.org/whl/cpu`
+
+Verify with:
+`export PYTHONPATH=".;ml/src"`
+`.venv/Scripts/pytest.exe ml/tests/test_loaders.py -v`
