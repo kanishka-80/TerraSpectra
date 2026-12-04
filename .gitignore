@@ -3,3 +3,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .env
+
+# Local environment secret files
+.env
+.env.*
+!.env.example

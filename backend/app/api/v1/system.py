@@ -1,7 +1,14 @@
 
 from fastapi import APIRouter, Request
 
+from typing import get_args
+
 from backend.app.core.config import settings
+
+from backend.app.services.model_adapter import (
+    ModelAdapter,
+    InitializationState,
+)
 
 from backend.app.core.execution_readiness import (
     execution_limits_configured,
@@ -52,17 +59,31 @@ def get_system_status(
         None,
     )
 
+    if (
+        type(inference_mode) is not str
+        or inference_mode not in ("mock", "model")
+    ):
+        inference_mode = "unavailable"
+
+    valid_adapter = isinstance(adapter, ModelAdapter)
+
     model_ready = (
         startup_completed
-        and adapter is not None
-        and adapter.is_ready()
+        and valid_adapter
+        and adapter.is_ready() is True
     )
 
     initialization_state = (
-        adapter.initialization_state
-        if adapter is not None
-        else "not_initialized"
+        getattr(adapter, "initialization_state", None)
+        if valid_adapter
+        else None
     )
+
+    if (
+        type(initialization_state) is not str
+        or initialization_state not in get_args(InitializationState)
+    ):
+        initialization_state = "not_initialized"
 
     real_inference_available = (
         bounded_model_execution_available(

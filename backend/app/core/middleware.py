@@ -28,6 +28,20 @@ def get_route_path(scope: Scope) -> str:
     route_path = getattr(route, "path", None)
 
     if not route_path:
+        known_paths = {
+            "/",
+            "/health",
+            "/docs",
+            "/docs/oauth2-redirect",
+            "/redoc",
+            "/openapi.json",
+        }
+
+        path = scope.get("path")
+
+        if path in known_paths:
+            return path
+
         return "unmatched"
 
     api_routes = {

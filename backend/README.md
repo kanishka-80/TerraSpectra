@@ -8,7 +8,7 @@ stress intelligence platform.
 - Team: Strangers
 - Backend Engineer: Kanishka Gupta
 - Development branch: Kanishka
-- Milestone: Week 4 Day 3
+- Milestone: Week 4 Day 4
 - Runtime: Mock mode verified
 - Actual trained model inference: Not verified
 - Production readiness: Not established
@@ -262,3 +262,61 @@ retrieved from the backend.
 - Production concurrency, rate limiting and deployment remain pending.
 
 [Day 3 report](../docs/backend/week4_day3_resource_management_report.md)
+
+## Week 4 Day 4: Security and Observability
+
+- Environment-specific configuration profiles.
+- Strict production debug protection.
+- Production Swagger, ReDoc and OpenAPI routes disabled.
+- Explicit HTTPS-only production CORS origins.
+- API prefix validation.
+- Environment file ignore rules verified.
+- Configuration error input hiding.
+- Defensive model adapter readiness checks.
+- Invalid runtime mode fails closed.
+- Invalid initialization state is not exposed.
+- Structured prediction context filtering.
+- Request and job identifier correlation.
+- Documentation route logging.
+- Controlled and unexpected error sanitization tests.
+- Synthetic checkpoint failure protection tests.
+- Client-supplied artifact reference rejection tests.
+
+| Configuration | Development | Production |
+| --- | --- | --- |
+| APP_ENV | development | production |
+| DEBUG | Configurable | False required |
+| Swagger | Available | Disabled |
+| ReDoc | Available | Disabled |
+| OpenAPI | Available | Disabled |
+| CORS | Explicit HTTP/HTTPS | Explicit HTTPS |
+| Credentials | Disabled | Disabled |
+| Default inference | Mock | Mock |
+
+| Verification | Result |
+| --- | --- |
+| Previous backend baseline | 477 passing tests |
+| New security tests | 24 |
+| Complete backend regression | 501 passed, 1 warning |
+| Targeted security tests | 24 passed |
+| Live security verification | 34/34 passed |
+| Dependency consistency | Passed |
+| Installed packages audited | 30/30 |
+| Missing packages | 0 |
+| Version mismatches | 0 |
+| Skipped packages | 0 |
+| Known vulnerabilities detected | 0 |
+| Failed automated tests | 0 |
+
+- Actual trained model inference remains unverified.
+- Approved real model loader and data provider remain pending.
+- Production profile was verified locally, not on a deployed HTTPS server.
+- Authentication, job ownership and authorization remain unimplemented.
+- CORS is not authentication or authorization.
+- General-purpose log secret redaction is not implemented.
+- Dependency audit covers the installed package inventory at verification time.
+- Zero known vulnerabilities detected does not guarantee vulnerability-free software.
+- Production secrets management, rate limiting and deployment remain pending.
+- The existing TestClient deprecation warning remains.
+
+[Day 4 security report](../docs/backend/week4_day4_security_report.md)

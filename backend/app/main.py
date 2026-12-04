@@ -78,10 +78,17 @@ def create_app() -> FastAPI:
     and lifecycle resources.
     """
 
+    settings.validate_deployment_configuration()
+
+    production = settings.APP_ENV == "production"
+
     application = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
         debug=settings.DEBUG,
+        docs_url=None if production else "/docs",
+        redoc_url=None if production else "/redoc",
+        openapi_url=None if production else "/openapi.json",
         description=(
             "Hyperspectral Crop Stress Intelligence Platform"
         ),

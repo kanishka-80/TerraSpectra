@@ -42,6 +42,11 @@ from backend.app.core.analysis_admission import (
 )
 
 
+from backend.app.core.logging_config import get_logger
+
+
+logger = get_logger("frontend")
+
 router = APIRouter()
 
 
@@ -233,5 +238,14 @@ def get_frontend_job_status(
             status_code=404,
             detail="Job not found.",
         )
+
+    logger.info(
+        "Retained job retrieved",
+        extra={
+            "event": "job_retrieved",
+            "job_id": job.job_id,
+            "is_mock": job.result.is_mock,
+        },
+    )
 
     return job

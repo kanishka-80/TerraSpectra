@@ -2,7 +2,7 @@
 # TerraSpectra Backend - Week 4 Integration Checklist
 
 > Sections 1-18 preserve the Day 1 planning baseline.
-> Sections 19 and 20 record Day 2 and Day 3 verification status.
+> Sections 19-21 record Day 2, Day 3 and Day 4 verification status.
 > Historical unchecked items must be interpreted using
 > the latest verification section.
 
@@ -242,21 +242,21 @@ Job Processing and Resource Management
 
 Security, Configuration and Observability
 
-- [ ] Review deployment-specific configuration.
-- [ ] Verify environment variable validation.
-- [ ] Verify secret protection.
-- [ ] Review production debug settings.
-- [ ] Review checkpoint reference handling.
-- [ ] Review data source reference handling.
-- [ ] Verify sanitized controlled errors.
-- [ ] Verify sanitized unexpected errors.
-- [ ] Review structured logging.
-- [ ] Review documentation route logging.
-- [ ] Verify request and job correlation.
-- [ ] Review defensive readiness checks.
-- [ ] Review production CORS policy.
-- [ ] Review dependency security requirements.
-- [ ] Add security regression tests.
+- [x] Review deployment-specific configuration.
+- [x] Verify environment variable validation.
+- [x] Verify secret protection.
+- [x] Review production debug settings.
+- [x] Review checkpoint reference handling.
+- [x] Review data source reference handling.
+- [x] Verify sanitized controlled errors.
+- [x] Verify sanitized unexpected errors.
+- [x] Review structured logging.
+- [x] Review documentation route logging.
+- [x] Verify request and job correlation.
+- [x] Review defensive readiness checks.
+- [x] Review production CORS policy.
+- [x] Review dependency security requirements.
+- [x] Add security regression tests.
 
 ## 12. Backend Day 5 Checklist
 
@@ -513,3 +513,43 @@ final cross-team acceptance are not established.
 | Failed tests | 0 |
 
 Acceptance is limited to the synchronous backend prototype.
+
+## 21. Week 4 Day 4 Verification
+
+- [x] Environment-specific configuration profiles.
+- [x] Strict production debug protection.
+- [x] Production Swagger, ReDoc and OpenAPI routes disabled.
+- [x] Explicit HTTPS-only production CORS origins.
+- [x] API prefix validation.
+- [x] Environment file ignore rules verified.
+- [x] Configuration error input hiding.
+- [x] Defensive model adapter readiness checks.
+- [x] Invalid runtime mode fails closed.
+- [x] Invalid initialization state is not exposed.
+- [x] Structured prediction context filtering.
+- [x] Request and job identifier correlation.
+- [x] Documentation route logging.
+- [x] Controlled and unexpected error sanitization tests.
+- [x] Synthetic checkpoint failure protection tests.
+- [x] Client-supplied artifact reference rejection tests.
+
+- [x] Run complete backend regression.
+- [x] Verify development and production profiles locally.
+- [x] Verify installed dependency inventory and vulnerability audit.
+
+| Verification | Result |
+| --- | --- |
+| Previous backend baseline | 477 passing tests |
+| New security tests | 24 |
+| Complete backend regression | 501 passed, 1 warning |
+| Targeted security tests | 24 passed |
+| Live security verification | 34/34 passed |
+| Dependency consistency | Passed |
+| Installed packages audited | 30/30 |
+| Missing packages | 0 |
+| Version mismatches | 0 |
+| Skipped packages | 0 |
+| Known vulnerabilities detected | 0 |
+| Failed automated tests | 0 |
+
+Acceptance is limited to the locally verified backend milestone.

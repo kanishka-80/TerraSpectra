@@ -509,3 +509,24 @@ Unknown identifier: GET /api/v1/jobs/unknown-valid-job
 
 Frontend errors preserve error_code and UTC timestamps.
 Legacy error envelopes remain unchanged.
+
+## Week 4 Day 4 Deployment Profile Examples
+
+| Configuration | Development | Production |
+| --- | --- | --- |
+| APP_ENV | development | production |
+| DEBUG | Configurable | False required |
+| Swagger | Available | Disabled |
+| ReDoc | Available | Disabled |
+| OpenAPI | Available | Disabled |
+| CORS | Explicit HTTP/HTTPS | Explicit HTTPS |
+| Credentials | Disabled | Disabled |
+| Default inference | Mock | Mock |
+
+In development, GET /docs and GET /openapi.json return HTTP 200.
+
+In the production profile, documentation routes return HTTP 404.
+
+GET /health and GET /api/v1/system/status remain available.
+
+Unapproved checkpoint or source URL fields produce validation errors.

@@ -21,8 +21,17 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "TerraSpectra API"
     APP_VERSION: str = "1.0.0"
+    APP_ENV: Literal[
+        "development",
+        "test",
+        "production",
+    ] = "development"
+
     DEBUG: bool = False
-    API_PREFIX: str = "/api/v1"
+    API_PREFIX: str = Field(
+        default="/api/v1",
+        pattern=r"^/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$",
+    )
 
     # Inference configuration
 
@@ -126,7 +135,13 @@ class Settings(BaseSettings):
                     "CORS origins must be explicit HTTP origins."
                 )
 
-            parsed = urlsplit(origin)
+            try:
+                parsed = urlsplit(origin)
+                _ = parsed.port
+            except ValueError:
+                raise ValueError(
+                    "Invalid CORS origin."
+                ) from None
 
             if (
                 parsed.scheme not in ("http", "https")
@@ -142,9 +157,6 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Invalid CORS origin."
                 )
-
-            # Accessing port validates its range.
-            _ = parsed.port
 
             if origin not in validated:
                 validated.append(origin)
@@ -186,6 +198,26 @@ class Settings(BaseSettings):
 
         return self
 
+    @model_validator(mode="after")
+    def validate_deployment_configuration(self):
+
+        if self.APP_ENV == "production":
+
+            if self.DEBUG:
+                raise ValueError(
+                    "Debug mode is prohibited in production."
+                )
+
+            if any(
+                urlsplit(origin).scheme != "https"
+                for origin in self.CORS_ALLOWED_ORIGINS
+            ):
+                raise ValueError(
+                    "Production CORS requires HTTPS origins."
+                )
+
+        return self
+
     def get_execution_limits(
         self,
     ) -> ExecutionLimitsSchema | None:
@@ -221,6 +253,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
 

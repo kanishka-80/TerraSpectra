@@ -117,4 +117,4 @@ def bounded_model_execution_available(
     ):
         return False
 
-    return adapter.can_predict_bounded()
+    return adapter.can_predict_bounded() is True

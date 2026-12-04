@@ -1,9 +1,9 @@
 
 # TerraSpectra Backend - Week 4 API Contract
 
-> Current status: Week 4 Day 3 resource protection verified locally.
+> Current status: Week 4 Day 4 security and observability verified locally.
 > Sections 1-23 preserve the historical Day 1 baseline and proposals.
-> Section 25 supersedes earlier conflicting implementation status statements.
+> Section 26 records the latest security and configuration contract.
 > Final cross-team approval remains pending.
 
 
@@ -1016,3 +1016,65 @@ Registry retention limits remain independent of HTTP response limits.
 - Resource limits do not guarantee peak process memory.
 - Cooperative deadlines do not forcibly interrupt blocking operations.
 - Production concurrency, rate limiting and deployment remain pending.
+
+## 26. Week 4 Day 4 Security and Configuration Contract
+
+- Environment-specific configuration profiles.
+- Strict production debug protection.
+- Production Swagger, ReDoc and OpenAPI routes disabled.
+- Explicit HTTPS-only production CORS origins.
+- API prefix validation.
+- Environment file ignore rules verified.
+- Configuration error input hiding.
+- Defensive model adapter readiness checks.
+- Invalid runtime mode fails closed.
+- Invalid initialization state is not exposed.
+- Structured prediction context filtering.
+- Request and job identifier correlation.
+- Documentation route logging.
+- Controlled and unexpected error sanitization tests.
+- Synthetic checkpoint failure protection tests.
+- Client-supplied artifact reference rejection tests.
+
+| Configuration | Development | Production |
+| --- | --- | --- |
+| APP_ENV | development | production |
+| DEBUG | Configurable | False required |
+| Swagger | Available | Disabled |
+| ReDoc | Available | Disabled |
+| OpenAPI | Available | Disabled |
+| CORS | Explicit HTTP/HTTPS | Explicit HTTPS |
+| Credentials | Disabled | Disabled |
+| Default inference | Mock | Mock |
+
+Invalid deployment configurations are rejected.
+
+Unexpected failures remain sanitized. Public readiness does not advertise real inference without a valid runtime.
+
+Request and job identifiers support structured correlation without logging request bodies or authorization header values in the verified application events.
+
+| Verification | Result |
+| --- | --- |
+| Previous backend baseline | 477 passing tests |
+| New security tests | 24 |
+| Complete backend regression | 501 passed, 1 warning |
+| Targeted security tests | 24 passed |
+| Live security verification | 34/34 passed |
+| Dependency consistency | Passed |
+| Installed packages audited | 30/30 |
+| Missing packages | 0 |
+| Version mismatches | 0 |
+| Skipped packages | 0 |
+| Known vulnerabilities detected | 0 |
+| Failed automated tests | 0 |
+
+- Actual trained model inference remains unverified.
+- Approved real model loader and data provider remain pending.
+- Production profile was verified locally, not on a deployed HTTPS server.
+- Authentication, job ownership and authorization remain unimplemented.
+- CORS is not authentication or authorization.
+- General-purpose log secret redaction is not implemented.
+- Dependency audit covers the installed package inventory at verification time.
+- Zero known vulnerabilities detected does not guarantee vulnerability-free software.
+- Production secrets management, rate limiting and deployment remain pending.
+- The existing TestClient deprecation warning remains.
