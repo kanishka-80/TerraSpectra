@@ -443,3 +443,10 @@
 - Created `ml/inference/schemas.py` (`SamplePrediction`, `BatchPredictionResponse`) and `ml/inference/predict.py` (`predict_batch`, `predict_single`, `PredictionError`) with strict tensor/contract validation, no-gradient `torch.inference_mode()` execution, Softmax probability conversion, and provisional class-ID mapping (`{{0: 'healthy', 1: 'stressed'}}`).
 - Created `ml/tests/test_prediction.py` and ran `python -m unittest discover -s ml/tests -v` -> **`Ran 71 tests in 28.968s` — `OK`**.
 - Created `docs/ml/prediction_interface.md` and kept root `README.md` untouched.
+
+---
+
+## Day 25 (Week 4 Day 4) — FastAPI Integration & Geospatial Inference Flow (2026-12-05)
+- Created `ml/inference/backend_adapter.py` (`TerraSpectraBackendPredictor`, `BackendIntegrationError`) and exported it in `ml/inference/__init__.py`, connecting Kanishka's `InferenceService(predictor=...)` contract and Khushi's metadata-preserving patch batch handoff with startup model reuse, `adapt_4d_patch_batch_to_5d()`, `predict_batch()`, and `EPSG:4326` / `scene_id` / `tile_id` preservation.
+- Created `tests/test_api_model_integration.py` (`Ran 3 tests in 3.470s` — `OK`) and re-ran `ml/tests` (`Ran 71 tests in 26.596s` — `OK`).
+- Created `docs/ml/backend_inference_contract.md` and kept root `README.md` untouched.
