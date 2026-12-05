@@ -2,16 +2,16 @@
 
 **Owner:** Ritvik (Frontend & GIS Engineering)  
 **Branch:** `Ritik`  
-**Schedule:** Week 4 (2–8 December 2026) — Day 2 Frontend Hardening (Pending Live Backend Sync)  
+**Schedule:** Week 4 (2–8 December 2026) — Day 3 Raster `BitmapLayer` & `localhost:8000` Wiring (Pending Live Smoke Execution)  
 **Contract Reference:** `frontend/docs/api_contract.md` (v2.1.0), `frontend/docs/model_output_contract.md` (v2.0.0)
 
 ---
 
-## 1. Environment & Build Baseline Audit (Day 1)
+## 1. Environment & Build Baseline Audit (Updated Day 3)
 
 | Item | Current State in `Ritik` Branch | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| **Frontend Base URL (`frontend/.env`)** | `VITE_API_BASE_URL=` (empty → Mock Mode active) | Verified (Mock) | Live URL (`http://localhost:8000` or deployed host) needed from Kanishka for Day 2 live smoke check. |
+| **Frontend Base URL (`frontend/.env`)** | `VITE_API_BASE_URL=http://localhost:8000` | Configured (Live) | Connected to local FastAPI target; clear value to revert to Mock Mode. |
 | **Frontend Package Scripts (`frontend/package.json`)** | `dev`, `build`, `lint` (`oxlint`), `test` (`node --test src/**/__tests__/*.test.js`), `preview` | Verified | Local execution pending in user terminal (`powershell` unavailable in agent tool `%PATH%`). |
 | **Backend / ML / Data Branches** | `origin/Kanishka`, `origin/Harsh`, `origin/khushi` exist on remote | Pending Sync | Not checked out locally in `Ritik` branch; Harsh & Khushi finalizing ML/data over Days 1–2. |
 
@@ -37,6 +37,7 @@
 - [ ] Confirm `GET /api/v1/system/status` JSON keys (`status`, `version`, `model_ready`, `active_adapter`, `model_metadata`).
 - [ ] Confirm `max_tiles` guardrail (currently `50` in `Dashboard.jsx`) and recommended polling interval / timeout (`DEFAULT_TIMEOUT_MS = 15000`, `intervalMs = 1000`, `maxAttempts = 30`).
 - [ ] Confirm `ErrorResponse` JSON structure (`status: "error"`, `error_code`, `message`, `details`) and optional correlation ID header (`X-Request-ID` / `X-Correlation-ID`).
+- [ ] Confirm `data.artifacts.raster_download_url` serves a browser-renderable image (PNG/WebP) with CORS `Access-Control-Allow-Origin` for `BitmapLayer`.
 
 ### B. ML Pipeline (Harsh — `Harsh` branch, 2-day ML finalization)
 - [ ] Confirm final model architecture name, `model_version`, and `checkpoint` identifier emitted by the adapter.

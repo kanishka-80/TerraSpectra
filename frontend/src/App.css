@@ -3706,6 +3706,32 @@
   color: #64748b;
 }
 
+.toggle-icon.raster-icon {
+  color: #2563eb;
+}
+
+.layer-toggle-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.map-raster-warning {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 251, 235, 0.95);
+  border: 1px solid #fde68a;
+  color: #92400e;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .toggle-icon.muted-icon {
   color: #94a3b8;
 }

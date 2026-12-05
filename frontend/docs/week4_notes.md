@@ -43,3 +43,30 @@
 - **Live Backend Smoke Check:** `frontend/.env` (`VITE_API_BASE_URL=`) remains in Mock Mode pending Kanishka's live FastAPI URL, CORS confirmation (`http://localhost:5173`), final route/legacy `/predict` scope confirmation, and `ErrorResponse` verification.
 - **ML & GIS Finalization:** Pending final confirmations from Harsh (`origin/Harsh`) and Khushi (`origin/khushi`) on model metadata, `score_type`, `uncertainty`, and approved demo scene IDs.
 - **Local Test/Lint/Build Execution:** Pending execution in user terminal (`cd frontend && npm test && npm run lint && npm run build`) because `run_command` in the agent environment could not execute `powershell`.
+- **Commit:** `feat(frontend): harden Week 4 Day 2 readiness, error handling, and smoke checks` (`1381f672`).
+
+---
+
+## Day 3 — Saturday, 5 December 2026
+
+### Focus: Raster Artifact Layer (`BitmapLayer`), `LayerControls` Toggle & Live Backend Configuration
+
+#### 1. Tasks Completed
+- **Live Backend Connection Configured (`frontend/.env`):**
+  - Updated `VITE_API_BASE_URL=http://localhost:8000` to connect the Vite dev server and REST client to Kanishka's local FastAPI backend.
+- **Georeferenced Raster Artifact Layer (`frontend/src/map/layers/layerFactory.js`):**
+  - Added `resolveRasterUrl(rawUrl, baseUrl)` to resolve relative backend artifact paths (e.g. `/api/v1/results/{job_id}/raster`) against `BASE_URL` while guarding Mock Mode from issuing 404 image requests.
+  - Added `buildRasterArtifactLayer(id, rasterUrl, bounds, opts)` returning a Deck.gl `BitmapLayer` with strict `EPSG:4326` `isValidBoundingBox` validation.
+- **Adapter Bounds Preservation (`frontend/src/adapters/predictionAdapter.js`):**
+  - Updated `adaptPredictionResponse()` and `createEmptyViewModel()` to preserve valid `metadata.bounds` / `metadata.bounding_box` for aligning raster artifacts with patch vectors.
+- **Map & Controls Integration (`frontend/src/components/LayerControls.jsx`, `frontend/src/map/MapView.jsx`, `frontend/src/pages/Dashboard.jsx`, `frontend/src/App.css`):**
+  - Added a `Raster Overlay` toggle row (`hasRaster` availability state, `raster-icon`, disabled state when no raster artifact is present) in `LayerControls.jsx`.
+  - Wired `rasterArtifact` (`{ url, bounds }`) from `Dashboard.jsx` (using `viewModel.artifacts.rasterDownloadUrl` for live non-mock outputs and `metadata.bounds` with `calculateFeatureBounds` fallback) into `MapView.jsx`.
+  - Rendered `BitmapLayer` beneath vector layers and added a graceful non-blocking `rasterError` warning banner if the backend raster endpoint fails to load an image texture.
+- **Unit Tests Added:**
+  - `frontend/src/map/__tests__/layerFactory.test.js`: Added tests for `resolveRasterUrl()` and `buildRasterArtifactLayer()`.
+  - `frontend/src/adapters/__tests__/predictionAdapter.test.js`: Added test verifying `metadata.bounds` preservation from `bounding_box`.
+
+#### 2. Verification & Remaining Cross-Team Checks
+- **Local Test/Lint/Build Execution:** Pending execution in user terminal (`cd frontend && npm test && npm run lint && npm run build`).
+- **Live Backend & Raster Endpoint Check:** Start FastAPI at `http://localhost:8000`, run `npm run dev` in `frontend/`, and verify `/health`, `/api/v1/system/status`, `/api/v1/analyze`, `/api/v1/jobs/{job_id}`, and whether `/api/v1/results/{job_id}/raster` serves a browser-renderable image (PNG/WebP) with CORS headers for `http://localhost:5173`.

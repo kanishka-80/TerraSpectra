@@ -26,9 +26,14 @@ import {
 
 import MapView from "../map/MapView.jsx";
 import { SAMPLE_FEATURES } from "../map/layers/predictionLayer.js";
+import {
+  calculateFeatureBounds,
+  resolveRasterUrl,
+} from "../map/layers/layerFactory.js";
 import { usePrediction } from "../hooks/usePrediction.js";
+import { BASE_URL } from "../services/apiClient.js";
 import { formatModelScore } from "../utils/formatPrediction.js";
-import { JOB_STATUS } from "../types/prediction.js";
+import { JOB_STATUS, isValidBoundingBox } from "../types/prediction.js";
 
 const PRESET_DATASETS = [
   {
@@ -108,6 +113,19 @@ export default function Dashboard() {
     : showSampleFallback
     ? SAMPLE_FEATURES
     : [];
+
+  // Resolve optional backend raster artifact overlay (only for live non-mock outputs)
+  const resolvedRasterUrl =
+    viewModel && !viewModel.isMock
+      ? resolveRasterUrl(viewModel.artifacts?.rasterDownloadUrl, BASE_URL)
+      : null;
+  const resolvedRasterBounds = isValidBoundingBox(viewModel?.metadata?.bounds)
+    ? viewModel.metadata.bounds
+    : calculateFeatureBounds(activeFeatures);
+  const rasterArtifact =
+    resolvedRasterUrl && isValidBoundingBox(resolvedRasterBounds)
+      ? { url: resolvedRasterUrl, bounds: resolvedRasterBounds }
+      : null;
 
   // Selected dataset config
   const currentDataset =
@@ -369,6 +387,7 @@ export default function Dashboard() {
       <div className="dashboard-map-wrapper">
         <MapView
           features={activeFeatures}
+          rasterArtifact={rasterArtifact}
           isDemo={isDemoMode}
           isLoading={isLoading}
           errorMessage={formattedErrorMessage}

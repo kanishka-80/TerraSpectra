@@ -11,7 +11,7 @@
  *   • Graceful handling of empty, filtered, loading, and error states
  */
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import DeckGL from "@deck.gl/react";
 import Map, { NavigationControl } from "react-map-gl/maplibre";
 import { AlertCircle, RefreshCw, Layers, FilterX } from "lucide-react";
@@ -20,10 +20,12 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import { SAMPLE_FEATURES } from "./layers/predictionLayer.js";
 import {
+  buildRasterArtifactLayer,
   buildPredictionLayer,
   buildStressAlertLayer,
   buildTileBoundaryLayer,
 } from "./layers/layerFactory.js";
+import { isValidBoundingBox } from "../types/prediction.js";
 
 import { useSelectedFeature } from "../hooks/useSelectedFeature.js";
 import { usePredictionFilters } from "../hooks/usePredictionFilters.js";
@@ -42,6 +44,7 @@ const INITIAL_VIEW_STATE = {
 
 export default function MapView({
   features = SAMPLE_FEATURES,
+  rasterArtifact = null,
   isDemo = true,
   isLoading = false,
   errorMessage = null,
@@ -49,10 +52,20 @@ export default function MapView({
 }) {
   // Layer visibility state
   const [layerVisibility, setLayerVisibility] = useState({
+    raster: true,
     predictions: true,
     alerts: true,
     boundaries: true,
   });
+  const [rasterError, setRasterError] = useState(null);
+
+  useEffect(() => {
+    setRasterError(null);
+  }, [rasterArtifact?.url]);
+
+  const hasRaster = Boolean(
+    rasterArtifact?.url && isValidBoundingBox(rasterArtifact?.bounds)
+  );
 
   // Feature selection & hover hook
   const {
@@ -135,11 +148,28 @@ export default function MapView({
 
   // Compute Deck.gl layers dynamically based on visibility, selection, and filtered features
   const layers = useMemo(() => {
-    if (filteredFeatures.length === 0) return [];
-
     const activeLayers = [];
 
-    // 1. Boundary Grid layer (Bottom)
+    // 0. Georeferenced Raster Artifact Layer (Bottom-most)
+    if (hasRaster && layerVisibility.raster) {
+      const rasterLayer = buildRasterArtifactLayer(
+        "raster-artifact-layer",
+        rasterArtifact.url,
+        rasterArtifact.bounds,
+        {
+          onError: () => {
+            setRasterError(
+              "Raster artifact image could not be loaded from backend."
+            );
+          },
+        }
+      );
+      if (rasterLayer) activeLayers.push(rasterLayer);
+    }
+
+    if (filteredFeatures.length === 0) return activeLayers;
+
+    // 1. Boundary Grid layer
     if (layerVisibility.boundaries) {
       const boundaryLayer = buildTileBoundaryLayer(
         "tile-boundaries-layer",
@@ -176,6 +206,8 @@ export default function MapView({
 
     return activeLayers;
   }, [
+    hasRaster,
+    rasterArtifact,
     filteredFeatures,
     layerVisibility,
     selectedFeatureId,
@@ -183,13 +215,16 @@ export default function MapView({
     handleFeatureHover,
   ]);
 
-  // Check if all layers are hidden
+  // Check if all available layers are hidden
   const allLayersHidden =
     !layerVisibility.predictions &&
     !layerVisibility.alerts &&
-    !layerVisibility.boundaries;
+    !layerVisibility.boundaries &&
+    (!hasRaster || !layerVisibility.raster);
 
-  const activeLayerCount = Object.values(layerVisibility).filter(Boolean).length;
+  const activeLayerCount = Object.entries(layerVisibility).filter(
+    ([key, enabled]) => Boolean(enabled) && (key !== "raster" || hasRaster)
+  ).length;
 
   return (
     <div
@@ -241,8 +276,8 @@ export default function MapView({
           </div>
         )}
 
-        {/* Empty State Overlay if no raw features exist */}
-        {safeFeatures.length === 0 && !isLoading && (
+        {/* Empty State Overlay if no raw features or raster exist */}
+        {safeFeatures.length === 0 && !hasRaster && !isLoading && (
           <div className="map-overlay-message empty-overlay">
             <Layers size={36} />
             <h4>No Prediction Layers Available</h4>
@@ -273,7 +308,7 @@ export default function MapView({
         )}
 
         {/* All Layers Hidden Overlay */}
-        {allLayersHidden && filteredFeatures.length > 0 && (
+        {allLayersHidden && (filteredFeatures.length > 0 || hasRaster) && (
           <div className="map-overlay-message hidden-layers-overlay">
             <Layers size={32} />
             <h4>All Map Layers Hidden</h4>
@@ -283,6 +318,7 @@ export default function MapView({
               className="retry-btn"
               onClick={() =>
                 setLayerVisibility({
+                  raster: true,
                   predictions: true,
                   alerts: true,
                   boundaries: true,
@@ -291,6 +327,14 @@ export default function MapView({
             >
               Show All Layers
             </button>
+          </div>
+        )}
+
+        {/* Raster Artifact Load Warning */}
+        {rasterError && !errorMessage && (
+          <div className="map-raster-warning" role="status">
+            <AlertCircle size={15} />
+            <span>{rasterError}</span>
           </div>
         )}
 
@@ -342,6 +386,7 @@ export default function MapView({
           layerVisibility={layerVisibility}
           onToggleLayer={handleToggleLayer}
           totalFeatures={counts.visible}
+          hasRaster={hasRaster}
         />
 
         <MapLegend

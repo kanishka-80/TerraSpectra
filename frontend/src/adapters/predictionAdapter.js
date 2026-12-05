@@ -15,6 +15,7 @@ import {
   SCORE_TYPES,
   JOB_STATUS,
   formatScore,
+  isValidBoundingBox,
 } from "../types/prediction.js";
 
 /**
@@ -36,6 +37,7 @@ export function createEmptyViewModel(notice = "No prediction data available.") {
       sensor: "Pending confirmation",
       acquisitionDate: null,
       crs: "EPSG:4326",
+      bounds: null,
       dimensions: null,
       spatialResolutionM: null,
       modelName: "Standard Model",
@@ -362,6 +364,13 @@ export function adaptPredictionResponse(rawResponse) {
     dominantClass ||
     "NoData / Masked";
 
+  const rawBounds =
+    rawMetadata.bounds ||
+    rawMetadata.bounding_box ||
+    data.bounds ||
+    data.bounding_box ||
+    null;
+
   // 5. Construct Standardized View Model
   return {
     jobId: payload.job_id || rawResponse.job_id || null,
@@ -377,6 +386,7 @@ export function adaptPredictionResponse(rawResponse) {
       acquisitionDate:
         rawMetadata.acquisition_date || rawMetadata.acquisitionDate || null,
       crs: rawMetadata.crs || "EPSG:4326",
+      bounds: isValidBoundingBox(rawBounds) ? rawBounds : null,
       dimensions:
         rawMetadata.dimensions ||
         (rawMetadata.spatial_dimensions

@@ -11,6 +11,8 @@ import {
   colorForClass,
   isValidCoordinate,
   calculateFeatureBounds,
+  resolveRasterUrl,
+  buildRasterArtifactLayer,
   buildPredictionLayer,
   buildStressAlertLayer,
   buildTileBoundaryLayer,
@@ -138,6 +140,55 @@ describe("layerFactory", () => {
       assert.ok(alertLayer);
       assert.equal(alertLayer.props.data.features.length, 1);
       assert.equal(alertLayer.props.data.features[0].id, "test_f2");
+    });
+  });
+
+  describe("Raster Artifact Layer (BitmapLayer)", () => {
+    it("should resolve relative artifact URLs against baseUrl and guard mock mode", () => {
+      assert.equal(
+        resolveRasterUrl("/api/v1/results/job_1/raster", "http://localhost:8000/"),
+        "http://localhost:8000/api/v1/results/job_1/raster"
+      );
+      assert.equal(
+        resolveRasterUrl("https://cdn.example.com/raster.png", null),
+        "https://cdn.example.com/raster.png"
+      );
+      assert.equal(resolveRasterUrl("/api/v1/results/job_1/raster", null), null);
+      assert.equal(resolveRasterUrl("", "http://localhost:8000"), null);
+    });
+
+    it("should return null when rasterUrl or bounds are missing or invalid", () => {
+      assert.equal(
+        buildRasterArtifactLayer("r1", null, [80.2, 13.08, 80.21, 13.09]),
+        null
+      );
+      assert.equal(
+        buildRasterArtifactLayer("r2", "http://localhost:8000/raster.png", [80.2, 13.08]),
+        null
+      );
+      assert.equal(
+        buildRasterArtifactLayer("r3", "http://localhost:8000/raster.png", [80.22, 13.08, 80.20, 13.09]),
+        null
+      );
+    });
+
+    it("should construct a valid BitmapLayer with EPSG:4326 bounds", () => {
+      const bounds = [80.2, 13.08, 80.215, 13.095];
+      const layer = buildRasterArtifactLayer(
+        "raster-test",
+        "http://localhost:8000/api/v1/results/job_1/raster",
+        bounds,
+        { opacity: 0.6 }
+      );
+
+      assert.ok(layer);
+      assert.equal(layer.id, "raster-test");
+      assert.equal(
+        layer.props.image,
+        "http://localhost:8000/api/v1/results/job_1/raster"
+      );
+      assert.deepEqual(layer.props.bounds, bounds);
+      assert.equal(layer.props.opacity, 0.6);
     });
   });
 });

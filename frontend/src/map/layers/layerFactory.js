@@ -12,11 +12,12 @@
  *   • Class Taxonomy: Aligned with Harsh's ML contract (ml/configs/classes.yaml)
  */
 
-import { GeoJsonLayer } from "@deck.gl/layers";
+import { GeoJsonLayer, BitmapLayer } from "@deck.gl/layers";
 import {
   CLASS_METADATA,
   CONFIRMED_CLASSES,
   isProvisionalClass,
+  isValidBoundingBox,
 } from "../../types/prediction.js";
 
 // ─── CLASS COLORS & LABELS ────────────────────────────────────────────────────
@@ -340,6 +341,63 @@ export function buildTileBoundaryLayer(id, features, opts = {}) {
   });
 }
 
+/**
+ * Resolve a raster artifact download URL against an optional API base URL.
+ * Returns null for relative API paths when no base URL is configured (e.g. Mock Mode).
+ *
+ * @param {string|null|undefined} rawUrl
+ * @param {string|null|undefined} [baseUrl=null]
+ * @returns {string|null}
+ */
+export function resolveRasterUrl(rawUrl, baseUrl = null) {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  if (trimmed.startsWith("/") && baseUrl && typeof baseUrl === "string") {
+    const cleanBase = baseUrl.trim().replace(/\/$/, "");
+    if (cleanBase) {
+      return `${cleanBase}${trimmed}`;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Build a Deck.gl BitmapLayer for georeferenced raster prediction artifacts.
+ *
+ * @param {string} id
+ * @param {string|null|undefined} rasterUrl - Absolute/data/blob URL to raster image
+ * @param {number[]|null|undefined} bounds - [minLon, minLat, maxLon, maxLat] in EPSG:4326
+ * @param {object} [opts]
+ * @returns {BitmapLayer|null}
+ */
+export function buildRasterArtifactLayer(id, rasterUrl, bounds, opts = {}) {
+  if (!rasterUrl || typeof rasterUrl !== "string" || !rasterUrl.trim()) {
+    return null;
+  }
+  if (!isValidBoundingBox(bounds)) {
+    return null;
+  }
+
+  const { opacity = 0.75, ...extraOpts } = opts;
+
+  return new BitmapLayer({
+    id: id || "raster-artifact-layer",
+    image: rasterUrl.trim(),
+    bounds,
+    opacity,
+    pickable: false,
+    transparentColor: [0, 0, 0, 0],
+    ...extraOpts,
+  });
+}
+
 export default {
   CLASS_COLORS,
   CLASS_LABELS,
@@ -350,6 +408,8 @@ export default {
   isValidCoordinate,
   calculateFeatureBounds,
   filterSpatialFeatures,
+  resolveRasterUrl,
+  buildRasterArtifactLayer,
   buildPredictionLayer,
   buildStressAlertLayer,
   buildTileBoundaryLayer,

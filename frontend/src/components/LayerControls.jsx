@@ -2,6 +2,7 @@
  * TerraSpectra — LayerControls Component (Day 5 Deliverable)
  *
  * Controls layer visibility for Deck.gl map visualization:
+ *   • Raster Artifact Overlay (Georeferenced BitmapLayer)
  *   • Prediction Overlays (Polygons & Points)
  *   • Stress Alerts (Highlighted stress anomalies)
  *   • Tile Boundaries (Grid outlines)
@@ -9,18 +10,30 @@
  * Provides accessible keyboard-friendly toggle switches and active layer counts.
  */
 
-import { Layers, Eye, EyeOff, AlertTriangle, Grid } from "lucide-react";
+import {
+  Layers,
+  Eye,
+  EyeOff,
+  AlertTriangle,
+  Grid,
+  Image as ImageIcon,
+} from "lucide-react";
 
 export function LayerControls({
   layerVisibility = {
+    raster: true,
     predictions: true,
     alerts: true,
     boundaries: true,
   },
   onToggleLayer,
   totalFeatures = 0,
+  hasRaster = false,
 }) {
-  const activeCount = Object.values(layerVisibility).filter(Boolean).length;
+  const activeCount = Object.entries(layerVisibility).filter(
+    ([key, enabled]) => Boolean(enabled) && (key !== "raster" || hasRaster)
+  ).length;
+  const totalToggleCount = Object.keys(layerVisibility).length;
 
   return (
     <div className="layer-controls-card" aria-label="Map Layer Visibility Controls">
@@ -30,11 +43,51 @@ export function LayerControls({
           <h4>Map Layers</h4>
         </div>
         <span className="active-badge" title="Number of active map layers">
-          {activeCount} of {Object.keys(layerVisibility).length} Active
+          {activeCount} of {totalToggleCount} Active
         </span>
       </div>
 
       <div className="layer-toggle-list" role="group" aria-label="Layer toggles">
+        {/* Raster Artifact Overlay (BitmapLayer) */}
+        <button
+          type="button"
+          className={`layer-toggle-btn ${
+            hasRaster && layerVisibility.raster ? "active" : ""
+          }`}
+          onClick={() => onToggleLayer("raster")}
+          aria-pressed={Boolean(hasRaster && layerVisibility.raster)}
+          disabled={!hasRaster}
+          title={
+            hasRaster
+              ? "Toggle backend raster artifact overlay"
+              : "No raster artifact URL available for the current scene"
+          }
+        >
+          <div className="toggle-left">
+            <ImageIcon
+              size={16}
+              className={`toggle-icon ${
+                hasRaster && layerVisibility.raster
+                  ? "raster-icon"
+                  : "muted-icon"
+              }`}
+            />
+            <div className="toggle-label-group">
+              <span className="toggle-label">Raster Overlay</span>
+              <span className="toggle-desc">
+                {hasRaster
+                  ? "Georeferenced model raster artifact"
+                  : "Awaiting live raster artifact"}
+              </span>
+            </div>
+          </div>
+          <span
+            className={`toggle-switch-indicator ${
+              hasRaster && layerVisibility.raster ? "on" : "off"
+            }`}
+          />
+        </button>
+
         {/* Prediction Overlays */}
         <button
           type="button"

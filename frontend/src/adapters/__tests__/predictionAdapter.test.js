@@ -320,6 +320,23 @@ describe("Model Prediction Response Adapter (Day 2)", () => {
 
       // Artifacts verification
       assert.equal(vm.artifacts.rasterDownloadUrl, "/api/v1/results/job_w3_real_001/raster");
+      assert.equal(vm.metadata.bounds, null);
+    });
+
+    it("should preserve valid metadata bounding_box for raster artifact alignment", () => {
+      const payloadWithBounds = {
+        ...SAMPLE_WEEK3_REAL_RESPONSE,
+        data: {
+          ...SAMPLE_WEEK3_REAL_RESPONSE.data,
+          metadata: {
+            ...SAMPLE_WEEK3_REAL_RESPONSE.data.metadata,
+            bounding_box: [80.2, 13.08, 80.215, 13.095],
+          },
+        },
+      };
+
+      const vm = adaptPredictionResponse(payloadWithBounds);
+      assert.deepEqual(vm.metadata.bounds, [80.2, 13.08, 80.215, 13.095]);
     });
   });
 
