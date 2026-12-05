@@ -530,3 +530,20 @@ In the production profile, documentation routes return HTTP 404.
 GET /health and GET /api/v1/system/status remain available.
 
 Unapproved checkpoint or source URL fields produce validation errors.
+
+## Week 4 Day 5 Failure Recovery Examples
+
+| Scenario | Verified result |
+| --- | --- |
+| Unavailable trained model | HTTP 503 |
+| Data provider failure fixture | HTTP 503 |
+| Model execution failure fixture | HTTP 503 |
+| Invalid output fixture | HTTP 503 |
+| Cooperative deadline exceeded | HTTP 504 |
+| Execution capacity unavailable | HTTP 503 |
+| Identical active analysis | HTTP 409 |
+| Invalid bounding box | HTTP 422 |
+| Subsequent recovered analysis | HTTP 200 |
+
+Fixture-based verification does not represent actual
+trained model execution or production data access.

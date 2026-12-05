@@ -2,7 +2,7 @@
 # TerraSpectra Backend - Week 4 Open Issues
 
 > Sections 1-11 preserve the Day 1 issue register.
-> Section 14 records the latest Day 4 issue status.
+> Section 15 records the latest Day 5 integration status.
 > Unlisted issues retain their previous status.
 
 
@@ -310,3 +310,35 @@ their previous status.
 - Zero known vulnerabilities detected does not guarantee vulnerability-free software.
 - Production secrets management, rate limiting and deployment remain pending.
 - The existing TestClient deprecation warning remains.
+
+## 15. Week 4 Day 5 Integration Status
+
+Team references reviewed:
+
+- ML branch origin/Harsh: 03bdc53.
+- Data branch origin/khushi: 4f7ebf8.
+- Frontend branch origin/Ritik: 1be8e2b.
+
+No tracked artifact candidates were found in the reviewed branches.
+ML and data final handoffs confirmed the absence of approved
+real training artifacts.
+
+Local mock and synthetic integration verification passed.
+Production end-to-end integration remains blocked.
+
+- TerraSpectra3DCNN remains the provisional selected model.
+- No approved real-data trained checkpoint is available.
+- Authenticated Dryad dataset access remains pending.
+- Dataset provenance and license confirmation remain pending.
+- Verified normalization and preprocessing artifacts remain unavailable.
+- Wavelength order, class semantics and ground truth remain unconfirmed.
+- The data patch size and model input contract require final alignment.
+- Real-scene NoData and geospatial alignment remain unverified.
+- Actual trained model inference remains disabled.
+
+- Benchmark uses the local synchronous mock backend.
+- Spatial model-shaped responses were generated only in isolated tests.
+- No real-data scientific accuracy or inference claims are made.
+- No GPU memory measurements are available from this benchmark.
+- Short-duration working-set changes do not establish leak-free execution.
+- Production deployment, authentication and capacity remain unverified.
