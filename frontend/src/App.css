@@ -3472,10 +3472,19 @@
   text-transform: uppercase;
 }
 
+.terra-map-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  height: 100%;
+}
+
 .terra-map-canvas {
   position: relative;
+  flex: 1;
   min-width: 0;
-  min-height: 580px;
+  min-height: 540px;
   height: 100%;
   border-radius: 16px;
   overflow: hidden;
@@ -4937,4 +4946,186 @@ select:focus-visible,
 input:focus-visible {
   outline: 2px solid #2e7d32;
   outline-offset: 2px;
+}
+
+/* ========================================================
+   MULTI-TEMPORAL TIME-SERIES SLIDER — WEEK 4 DAY 4
+   ======================================================== */
+
+.time-series-card {
+  padding: 14px 18px;
+  background: #ffffff;
+  border: 1px solid #e2ece4;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 45, 30, 0.04);
+}
+
+.time-series-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.time-series-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #15803d;
+}
+
+.time-series-title h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #183b2a;
+}
+
+.time-series-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.time-series-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.time-series-active-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.time-series-stat {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.time-series-alert-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.time-series-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.time-series-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+}
+
+.ts-icon-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.ts-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ts-play-btn.playing {
+  background: #15803d;
+  color: #ffffff;
+  border-color: #15803d;
+}
+
+.time-series-slider-wrap {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.time-series-range {
+  width: 100%;
+  accent-color: #2e7d32;
+  cursor: pointer;
+}
+
+.time-series-ticks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ts-tick-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ts-tick-pill:hover {
+  background: #f1f5f9;
+}
+
+.ts-tick-pill.active {
+  background: #183b2a;
+  color: #ffffff;
+  border-color: #183b2a;
+}
+
+.ts-tick-alert-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ef4444;
 }

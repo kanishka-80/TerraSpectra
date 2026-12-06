@@ -70,3 +70,27 @@
 #### 2. Verification & Remaining Cross-Team Checks
 - **Local Test/Lint/Build Execution:** Pending execution in user terminal (`cd frontend && npm test && npm run lint && npm run build`).
 - **Live Backend & Raster Endpoint Check:** Start FastAPI at `http://localhost:8000`, run `npm run dev` in `frontend/`, and verify `/health`, `/api/v1/system/status`, `/api/v1/analyze`, `/api/v1/jobs/{job_id}`, and whether `/api/v1/results/{job_id}/raster` serves a browser-renderable image (PNG/WebP) with CORS headers for `http://localhost:5173`.
+- **Commit:** `feat(frontend): add BitmapLayer raster overlay and configure localhost backend` (`a997bd89`).
+
+---
+
+## Day 4 — Sunday, 6 December 2026
+
+### Focus: Multi-Temporal Time-Series Slider (`acquisition_date` Pass Scrubber)
+
+#### 1. Tasks Completed
+- **Headless Timeline Aggregation & Stepping (`frontend/src/hooks/usePredictionFilters.js`):**
+  - Added `summarizeTimelineDates(features)` to bucket spatial/tabular features chronologically by `acquisition_date` with per-pass `total`, `healthy`, `stressed`, and `nodata` counts.
+  - Added `stepTimelineDate(timelineDates, currentDate, delta)` for cycling forward/backward across `"all"` and individual passes.
+  - Exposed `timelineDates` directly from `usePredictionFilters(features)`.
+- **Multi-Temporal Time-Series Slider (`frontend/src/components/TimeSeriesSlider.jsx`):**
+  - Built an interactive temporal pass scrubber with range input, `Previous`/`Next` step buttons, `Play`/`Pause` auto-advance (`1500ms` interval), clickable pass chips with alert indicators, and live patch/alert counts.
+  - Automatically hides when `<= 1` acquisition date is present and syncs directly with `dateFilter` / `PredictionFilters`.
+- **Map & Styling Integration (`frontend/src/map/MapView.jsx`, `frontend/src/App.css`):**
+  - Wrapped `.terra-map-canvas` and `<TimeSeriesSlider />` in `.terra-map-main` so the scrubber sits cleanly below the Deck.gl canvas without obscuring overlays.
+- **Unit Tests Added:**
+  - `frontend/src/map/__tests__/predictionFilters.test.js`: Added tests for `summarizeTimelineDates()` and `stepTimelineDate()`.
+
+#### 2. Verification & Remaining Checks
+- **Local Test/Lint/Build Execution:** Pending execution in user terminal (`cd frontend && npm test && npm run lint && npm run build`).
+- **Live Backend Smoke Check:** Still pending live run against `http://localhost:8000` with Kanishka's FastAPI server active.

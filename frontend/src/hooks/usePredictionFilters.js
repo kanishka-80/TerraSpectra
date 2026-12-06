@@ -87,6 +87,67 @@ export function extractFilterOptions(features) {
 }
 
 /**
+ * Group features chronologically by acquisition_date for multi-temporal scrubbing.
+ *
+ * @param {object[]} features
+ * @returns {Array<{ date: string, total: number, healthy: number, stressed: number, nodata: number }>}
+ */
+export function summarizeTimelineDates(features) {
+  const safe = Array.isArray(features) ? features : [];
+  const buckets = new Map();
+
+  for (const f of safe) {
+    const date = getFeatureDate(f);
+    if (!date) continue;
+
+    if (!buckets.has(date)) {
+      buckets.set(date, {
+        date,
+        total: 0,
+        healthy: 0,
+        stressed: 0,
+        nodata: 0,
+      });
+    }
+
+    const entry = buckets.get(date);
+    entry.total += 1;
+
+    const cls = getFeatureClass(f).toLowerCase();
+    if (cls === CONFIRMED_CLASSES.HEALTHY) {
+      entry.healthy += 1;
+    } else if (isAlertFeature(f) || cls === CONFIRMED_CLASSES.STRESSED) {
+      entry.stressed += 1;
+    } else if (cls === CONFIRMED_CLASSES.NODATA) {
+      entry.nodata += 1;
+    }
+  }
+
+  return Array.from(buckets.values()).sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
+}
+
+/**
+ * Step forward or backward across chronological timeline dates (including "all").
+ *
+ * @param {Array<{ date: string }>} timelineDates
+ * @param {string} currentDate
+ * @param {number} delta - +1 for next, -1 for previous
+ * @returns {string} Next active date or "all"
+ */
+export function stepTimelineDate(timelineDates, currentDate = "all", delta = 1) {
+  if (!Array.isArray(timelineDates) || timelineDates.length === 0) {
+    return "all";
+  }
+
+  const options = ["all", ...timelineDates.map((item) => item.date)];
+  const currentIdx = Math.max(0, options.indexOf(currentDate));
+  const nextIdx = (currentIdx + delta + options.length) % options.length;
+  return options[nextIdx];
+}
+
+/**
  * Pure filter function evaluating a feature list against active criteria.
  *
  * @param {object[]} features
@@ -179,6 +240,11 @@ export function usePredictionFilters(features = []) {
   const { scenes: availableScenes, classes: availableClasses, dates: availableDates } =
     useMemo(() => extractFilterOptions(safeFeatures), [safeFeatures]);
 
+  const timelineDates = useMemo(
+    () => summarizeTimelineDates(safeFeatures),
+    [safeFeatures]
+  );
+
   // Apply all active filters
   const filteredFeatures = useMemo(() => {
     return applyPredictionFilters(safeFeatures, {
@@ -249,6 +315,7 @@ export function usePredictionFilters(features = []) {
     availableScenes,
     availableClasses,
     availableDates,
+    timelineDates,
 
     // Filter results
     filteredFeatures,

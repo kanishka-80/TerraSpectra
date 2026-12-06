@@ -33,6 +33,7 @@ import MapLegend from "../components/MapLegend.jsx";
 import DetailsPanel from "../components/DetailsPanel.jsx";
 import LayerControls from "../components/LayerControls.jsx";
 import PredictionFilters from "../components/PredictionFilters.jsx";
+import TimeSeriesSlider from "../components/TimeSeriesSlider.jsx";
 
 const INITIAL_VIEW_STATE = {
   longitude: 80.207,
@@ -94,6 +95,7 @@ export default function MapView({
     availableScenes,
     availableClasses,
     availableDates,
+    timelineDates,
     filteredFeatures,
     counts,
     setSceneFilter,
@@ -242,8 +244,9 @@ export default function MapView({
         </div>
       )}
 
-      {/* Main Map Viewport */}
-      <div className="terra-map-canvas">
+      {/* Main Map Viewport + Multi-Temporal Scrubber */}
+      <div className="terra-map-main">
+        <div className="terra-map-canvas">
         <DeckGL
           initialViewState={INITIAL_VIEW_STATE}
           controller={true}
@@ -359,6 +362,14 @@ export default function MapView({
             )}
           </div>
         )}
+        </div>
+
+        <TimeSeriesSlider
+          timelineDates={timelineDates}
+          activeDate={dateFilter}
+          onDateChange={setDateFilter}
+          totalFeatures={counts.total}
+        />
       </div>
 
       {/* Sidebar with Prediction Filters, Layer Controls, Legend, and Feature Details Panel */}

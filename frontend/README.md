@@ -128,7 +128,8 @@ frontend/
 │   │   ├── LayerControls.jsx        # Multi-layer visibility toggles
 │   │   ├── MapLegend.jsx            # Dynamic category legend with live counts
 │   │   ├── ModelMetadata.jsx        # Model architecture, checkpoint, device & provenance card
-│   │   └── PredictionFilters.jsx    # Scene, class, date, keyword & alert filter bar
+│   │   ├── PredictionFilters.jsx    # Scene, class, date, keyword & alert filter bar
+│   │   └── TimeSeriesSlider.jsx     # Multi-temporal acquisition_date pass scrubber
 │   ├── hooks/
 │   │   ├── usePrediction.js         # Inference lifecycle + async job polling + system readiness
 │   │   ├── usePredictionFilters.js  # Pure filter reducers & reactive filter hook

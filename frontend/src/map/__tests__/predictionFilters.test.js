@@ -21,6 +21,8 @@ import {
 import {
   extractFilterOptions,
   applyPredictionFilters,
+  summarizeTimelineDates,
+  stepTimelineDate,
   getFeatureScene,
   getFeatureDate,
 } from "../../hooks/usePredictionFilters.js";
@@ -216,5 +218,65 @@ describe("Prediction Filtering Logic (Day 3)", () => {
       assert.equal(getFeatureScene(f), "AVIRIS_CHENNAI_RICE_01");
       assert.equal(getFeatureClass(f).toLowerCase(), "stressed");
     }
+  });
+});
+
+describe("Multi-Temporal Timeline Helpers (Week 4 Day 4)", () => {
+  it("should group and sort features chronologically with per-class counts", () => {
+    const mixedPasses = [
+      {
+        id: "p3",
+        className: "stressed",
+        metadata: { acquisitionDate: "2026-10-20T09:00:00Z" },
+      },
+      {
+        id: "p1",
+        properties: {
+          class: "healthy",
+          metadata: { acquisition_date: "2026-10-10" },
+        },
+      },
+      {
+        id: "p2",
+        properties: {
+          class: "stressed",
+          metadata: { acquisition_date: "2026-10-10T11:30:00Z" },
+        },
+      },
+      {
+        id: "undated",
+        properties: { class: "healthy" },
+      },
+    ];
+
+    const timeline = summarizeTimelineDates(mixedPasses);
+    assert.equal(timeline.length, 2);
+    assert.deepEqual(timeline[0], {
+      date: "2026-10-10",
+      total: 2,
+      healthy: 1,
+      stressed: 1,
+      nodata: 0,
+    });
+    assert.deepEqual(timeline[1], {
+      date: "2026-10-20",
+      total: 1,
+      healthy: 0,
+      stressed: 1,
+      nodata: 0,
+    });
+  });
+
+  it("should step forward and backward across timeline dates including all", () => {
+    const timeline = [
+      { date: "2026-10-15" },
+      { date: "2026-10-16" },
+    ];
+
+    assert.equal(stepTimelineDate(timeline, "all", 1), "2026-10-15");
+    assert.equal(stepTimelineDate(timeline, "2026-10-15", 1), "2026-10-16");
+    assert.equal(stepTimelineDate(timeline, "2026-10-16", 1), "all");
+    assert.equal(stepTimelineDate(timeline, "all", -1), "2026-10-16");
+    assert.equal(stepTimelineDate([], "all", 1), "all");
   });
 });
