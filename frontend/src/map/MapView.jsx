@@ -11,7 +11,7 @@
  *   • Graceful handling of empty, filtered, loading, and error states
  */
 
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
 import DeckGL from "@deck.gl/react";
 import Map, { NavigationControl } from "react-map-gl/maplibre";
 import { AlertCircle, RefreshCw, Layers, FilterX } from "lucide-react";
@@ -58,11 +58,12 @@ export default function MapView({
     alerts: true,
     boundaries: true,
   });
-  const [rasterError, setRasterError] = useState(null);
+  const [rasterErrorState, setRasterErrorState] = useState(null);
 
-  useEffect(() => {
-    setRasterError(null);
-  }, [rasterArtifact?.url]);
+  const rasterError =
+    rasterErrorState?.url === rasterArtifact?.url
+      ? rasterErrorState.message
+      : null;
 
   const hasRaster = Boolean(
     rasterArtifact?.url && isValidBoundingBox(rasterArtifact?.bounds)
@@ -160,9 +161,10 @@ export default function MapView({
         rasterArtifact.bounds,
         {
           onError: () => {
-            setRasterError(
-              "Raster artifact image could not be loaded from backend."
-            );
+            setRasterErrorState({
+              url: rasterArtifact.url,
+              message: "Raster artifact image could not be loaded from backend.",
+            });
           },
         }
       );

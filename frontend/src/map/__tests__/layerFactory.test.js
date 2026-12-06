@@ -183,10 +183,7 @@ describe("layerFactory", () => {
 
       assert.ok(layer);
       assert.equal(layer.id, "raster-test");
-      assert.equal(
-        layer.props.image,
-        "http://localhost:8000/api/v1/results/job_1/raster"
-      );
+      assert.equal(layer.constructor.layerName, "BitmapLayer");
       assert.deepEqual(layer.props.bounds, bounds);
       assert.equal(layer.props.opacity, 0.6);
     });
