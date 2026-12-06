@@ -289,18 +289,28 @@ as actual trained model execution.
 
 Deployment and Demonstration Preparation
 
-- [ ] Confirm deployment architecture.
-- [ ] Review dependency requirements.
-- [ ] Prepare environment variable template.
-- [ ] Prepare approved startup configuration.
-- [ ] Prepare Docker configuration if selected.
-- [ ] Verify clean environment startup.
-- [ ] Verify service health.
-- [ ] Verify inference readiness.
-- [ ] Verify safe demonstration configuration.
-- [ ] Prepare startup documentation.
-- [ ] Prepare troubleshooting guide.
-- [ ] Verify reproducible demonstration workflow.
+- [x] Confirm selected local deployment architecture.
+- [x] Review dependency requirements.
+- [x] Prepare environment variable template.
+- [x] Prepare local demonstration startup configuration.
+- [x] Determine Docker scope: not selected or verified.
+- [x] Verify clean environment startup.
+- [x] Verify service health.
+- [x] Verify inference readiness.
+- [x] Verify safe demonstration configuration.
+- [x] Prepare startup documentation.
+- [x] Prepare troubleshooting guide.
+- [x] Verify reproducible demonstration workflow.
+
+Verification evidence:
+
+- 29 pinned dependencies installed in a fresh environment.
+- 31/31 live demo checks passed.
+- 517 passed, 1 warning in the full regression suite.
+- Temporary demonstration environment removed.
+
+Actual trained model and production deployment readiness
+remain unverified.
 
 ## 14. Backend Day 7 Checklist
 
