@@ -16,7 +16,10 @@ import DeckGL from "@deck.gl/react";
 import Map, { NavigationControl } from "react-map-gl/maplibre";
 import { AlertCircle, RefreshCw, Layers, FilterX } from "lucide-react";
 
+import { setWorkerUrl } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { getMapDemoNotice } from "../utils/mapDemoNotice.js";
 
 import { SAMPLE_FEATURES } from "./layers/predictionLayer.js";
 import {
@@ -37,6 +40,9 @@ import LayerControls from "../components/LayerControls.jsx";
 import PredictionFilters from "../components/PredictionFilters.jsx";
 import TimeSeriesSlider from "../components/TimeSeriesSlider.jsx";
 
+// Configure the Vite-bundled MapLibre v6 worker before creating maps.
+setWorkerUrl(workerUrl);
+
 const INITIAL_VIEW_STATE = {
   longitude: 80.207,
   latitude: 13.086,
@@ -50,6 +56,7 @@ export default function MapView({
   rasterArtifact = null,
   attentionArtifact = null,
   isDemo = true,
+  isSampleFixture = false,
   isLoading = false,
   errorMessage = null,
   onRetry = null,
@@ -101,6 +108,12 @@ export default function MapView({
     () => (Array.isArray(features) ? features : []),
     [features]
   );
+
+  const demoNotice = getMapDemoNotice({
+    isDemo,
+    isSampleFixture: isSampleFixture || features === SAMPLE_FEATURES,
+    features: safeFeatures,
+  });
 
   const hasAttentionFeatures = useMemo(
     () => safeFeatures.some((f) => getFeatureAttention(f) !== null),
@@ -310,12 +323,10 @@ export default function MapView({
       aria-label="Hyperspectral Prediction Map"
     >
       {/* Top Demo Banner */}
-      {isDemo && (
+      {demoNotice && (
         <div className="terra-map-demo-banner" role="banner">
-          <span className="demo-tag">PROVISIONAL DEMO</span>
-          <span>
-            Sample geometry and mock categories. Not real farm locations or verified disease predictions.
-          </span>
+          <span className="demo-tag">{demoNotice.title}</span>
+          <span>{demoNotice.message}</span>
         </div>
       )}
 

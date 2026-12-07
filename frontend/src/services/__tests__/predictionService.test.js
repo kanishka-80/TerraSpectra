@@ -17,7 +17,7 @@ import {
   generateMockAnalysisResponse,
   ENDPOINTS,
 } from "../predictionService.js";
-import { ApiError } from "../apiClient.js";
+import { ApiError, USE_MOCK } from "../apiClient.js";
 
 describe("predictionService", () => {
   it("should have confirmed endpoint paths aligned with backend specification", () => {
@@ -28,28 +28,35 @@ describe("predictionService", () => {
     assert.equal(ENDPOINTS.PREDICT_SCAN, "/predict");
   });
 
-  it("should return a healthy response envelope when checking health in mock mode", async () => {
+  it("should verify health in the configured adapter mode", async () => {
     const health = await checkHealth();
 
     assert.ok(health);
     assert.equal(health.status, "healthy");
-    assert.equal(health._isMock, true);
     assert.ok(health.service.includes("TerraSpectra"));
+
+    if (USE_MOCK) {
+      assert.equal(health._isMock, true);
+    } else {
+      assert.notEqual(health._isMock, true);
+    }
   });
 
-  it("should return an operational response envelope when checking system status in mock mode", async () => {
+  it("should identify mock availability without claiming real model readiness", async () => {
     const status = await checkSystemStatus();
 
-    assert.ok(status);
     assert.equal(status.status, "operational");
     assert.equal(status._isMock, true);
-    assert.equal(status.model_ready, true);
+    assert.equal(status.model_ready, false);
     assert.equal(status.active_adapter, "mock");
-    assert.ok(status.model_metadata?.name);
+    assert.equal(status.mock_available, true);
+    assert.equal(status.real_inference_available, false);
+    assert.equal(status.analysis_available, true);
+    assert.equal(status.model_metadata, null);
     assert.ok(status.timestamp);
   });
 
-  it("should generate contract-compliant mock analysis envelopes matching StandardResponseEnvelope", async () => {
+  it("should preserve the configured adapter prediction provenance", async () => {
     const requestPayload = {
       dataset_id: "AVIRIS_CHENNAI_RICE_01",
       sensor_name: "AVIRIS-NG",
@@ -61,32 +68,49 @@ describe("predictionService", () => {
 
     assert.equal(response.status, "success");
     assert.equal(response._isMock, true);
-    assert.ok(response.job_id.startsWith("job_mock_"));
     assert.ok(response.timestamp);
-    assert.ok(response.mockNotice.includes("SIMULATED RESULT"));
+    assert.ok(response.job_id);
 
-    // Check payload data structure
     const data = response.data;
+
     assert.ok(data);
     assert.equal(data.metadata.sensor, "AVIRIS-NG");
     assert.equal(data.metadata.crs, "EPSG:4326");
     assert.equal(data.metadata.is_mock, true);
-    assert.deepEqual(data.metadata.bounding_box, [80.200, 13.080, 80.215, 13.095]);
-
-    // Check features and Week 3 metrics structure
+    assert.deepEqual(data.metadata.bounding_box, requestPayload.bounding_box);
+    assert.equal(data.job_id, response.job_id);
     assert.ok(Array.isArray(data.features));
-    assert.ok(data.features.length > 0);
-    assert.ok(data.metrics);
-    assert.ok(["healthy", "stressed"].includes(data.metrics.dominant_class));
-    assert.equal(data.metrics.score_type, "softmax_score");
-    assert.ok(typeof data.metrics.mean_score === "number");
-    assert.ok(typeof data.metrics.mean_confidence === "number");
-    assert.ok(typeof data.metrics.mean_uncertainty === "number");
-    assert.ok(data.metrics.class_distribution.healthy >= 0);
+    assert.deepEqual(data.artifacts, {});
 
-    // Check artifacts
-    assert.ok(data.artifacts.raster_download_url);
-    assert.ok(data.artifacts.summary_url);
+    if (USE_MOCK) {
+      assert.equal(response._isSampleFixture, true);
+      assert.ok(response.job_id.startsWith("job_mock_"));
+      assert.ok(response.mockNotice.includes("SIMULATED RESULT"));
+      assert.ok(data.features.length > 0);
+      assert.ok(data.features.every(
+        (feature) => feature.properties._isSampleFixture === true
+      ));
+      assert.ok(data.metrics);
+      assert.ok(["healthy", "stressed"].includes(data.metrics.dominant_class));
+      assert.equal(data.metrics.score_type, "softmax_score");
+      assert.equal(typeof data.metrics.mean_score, "number");
+      assert.equal(typeof data.metrics.mean_confidence, "number");
+      assert.equal(typeof data.metrics.mean_uncertainty, "number");
+      assert.ok(data.metrics.class_distribution.healthy >= 0);
+    } else {
+      assert.equal(response._isSampleFixture, false);
+      assert.equal(data.prediction_type, "MOCK_ONLY");
+      assert.equal(data.inference_status, "simulated");
+      assert.deepEqual(data.features, []);
+      assert.equal(data.metrics, null);
+      assert.equal(data.metadata.model_name, null);
+      assert.equal(data.metadata.labels_confirmed, false);
+      assert.equal(data.metadata.patch_count, 0);
+      assert.deepEqual(
+        data.request_context.bounding_box,
+        requestPayload.bounding_box
+      );
+    }
   });
 
   it("should generate default mock envelope when payload is omitted", () => {
@@ -99,14 +123,38 @@ describe("predictionService", () => {
     assert.ok(Array.isArray(envelope.data.features) && envelope.data.features.length > 0);
   });
 
-  it("should return a completed job envelope from getJobStatus in mock mode", async () => {
-    const job = await getJobStatus("job_mock_test_01");
+  it("should retrieve a completed job using the correct adapter identifier", async () => {
+    let job;
 
-    assert.equal(job.job_id, "job_mock_test_01");
+    if (USE_MOCK) {
+      const jobId = "job_mock_test_01";
+
+      job = await getJobStatus(jobId);
+
+      assert.equal(job.job_id, jobId);
+      assert.equal(job.result.job_id, jobId);
+      assert.equal(job._isMock, true);
+      assert.equal(job._isSampleFixture, true);
+    } else {
+      const original = await submitAnalysis({
+        dataset_id: "frontend-connected-job-contract",
+        sensor_name: "AVIRIS-NG",
+        bounding_box: [80.200, 13.080, 80.215, 13.095],
+        max_tiles: 3,
+      });
+
+      job = await getJobStatus(original.job_id);
+
+      assert.equal(job.job_id, original.job_id);
+      assert.deepEqual(job.result, original);
+      assert.equal(job.result._isMock, true);
+      assert.equal(job.result._isSampleFixture, false);
+    }
+
     assert.equal(job.status, "completed");
     assert.equal(job.progress, 1.0);
-    assert.equal(job.result?.status, "success");
-    assert.equal(job._isMock, true);
+    assert.equal(job.result.status, "success");
+    assert.equal(job.error, null);
   });
 
   it("should reject missing jobId in getJobStatus", async () => {
@@ -162,14 +210,15 @@ describe("predictionService", () => {
     });
   });
 
-  it("should pass runBackendSmokeCheck in mock mode", async () => {
+  it("should report operational mock analysis without real model readiness", async () => {
     const report = await runBackendSmokeCheck();
 
     assert.equal(report.ok, true);
     assert.equal(report.isMock, true);
     assert.equal(report.healthOk, true);
     assert.equal(report.statusOk, true);
-    assert.equal(report.modelReady, true);
+    assert.equal(report.modelReady, false);
+    assert.equal(report.analysisAvailable, true);
     assert.equal(report.activeAdapter, "mock");
     assert.equal(report.error, null);
   });
@@ -190,6 +239,40 @@ describe("predictionService", () => {
     assert.equal(report.statusOk, true);
     assert.equal(report.modelReady, false);
     assert.equal(report.activeAdapter, "none");
+  });
+
+  it("should not approve unavailable mock analysis", async () => {
+    const report = await runBackendSmokeCheck({
+      fetchHealth: async () => ({ status: "healthy" }),
+      fetchStatus: async () => ({
+        status: "operational",
+        active_adapter: "mock",
+        model_ready: false,
+        mock_available: true,
+        analysis_available: false,
+      }),
+    });
+
+    assert.equal(report.ok, false);
+    assert.equal(report.modelReady, false);
+    assert.equal(report.analysisAvailable, false);
+  });
+
+  it("should distinguish verified real-model readiness from mock availability", async () => {
+    const report = await runBackendSmokeCheck({
+      fetchHealth: async () => ({ status: "healthy" }),
+      fetchStatus: async () => ({
+        status: "operational",
+        active_adapter: "real",
+        model_ready: true,
+        real_inference_available: true,
+        analysis_available: true,
+      }),
+    });
+
+    assert.equal(report.ok, true);
+    assert.equal(report.modelReady, true);
+    assert.equal(report.analysisAvailable, true);
   });
 
   it("should return structured error details when backend is unreachable in runBackendSmokeCheck", async () => {

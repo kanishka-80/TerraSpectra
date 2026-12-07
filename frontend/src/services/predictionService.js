@@ -45,15 +45,13 @@ export const MOCK_SYSTEM_STATUS_RESPONSE = {
   status: "operational",
   service: "TerraSpectra Intelligence Service",
   version: "0.3.0-mock",
-  model_ready: true,
+  startup_completed: true,
+  model_ready: false,
+  mock_available: true,
+  real_inference_available: false,
+  analysis_available: true,
   active_adapter: "mock",
-  model_metadata: {
-    name: "3D-CNN Baseline (Mock)",
-    version: "v0.3.0-mock",
-    checkpoint: null,
-    device: "mock",
-    classes: ["healthy", "stressed", "unclassified_nodata"],
-  },
+  model_metadata: null,
   timestamp: new Date().toISOString(),
   mockNotice: "Running local mock adapter. Set VITE_API_BASE_URL to connect to the live backend.",
 };
@@ -92,6 +90,7 @@ export function generateMockAnalysisResponse(requestData = {}) {
         score,
         score_type: props.score_type || SCORE_TYPES.SOFTMAX_SCORE,
         _isMock: true,
+        _isSampleFixture: true,
       },
     };
   });
@@ -136,17 +135,20 @@ export function generateMockAnalysisResponse(requestData = {}) {
     uncertaintyCount > 0
       ? Number((uncertaintySum / uncertaintyCount).toFixed(3))
       : 0.062;
-  const jobId = `job_mock_${Date.now()}`;
+  const jobId = requestData.job_id || `job_mock_${Date.now()}`;
 
   return {
     _isMock: true,
+    _isSampleFixture: true,
     status: "success",
     timestamp: new Date().toISOString(),
     job_id: jobId,
     message: "SIMULATED RESULT — Demo mock adapter output. Not real crop disease predictions.",
     mockNotice: "SIMULATED RESULT — Demo mock adapter output. Not real crop disease predictions.",
     data: {
+      job_id: jobId,
       metadata: {
+        _isSampleFixture: true,
         scene_id: datasetId,
         sensor,
         crs: "EPSG:4326",
@@ -170,10 +172,7 @@ export function generateMockAnalysisResponse(requestData = {}) {
         mean_uncertainty: meanUncertainty,
       },
       features: mockFeatures,
-      artifacts: {
-        raster_download_url: `/api/v1/results/${jobId}/raster`,
-        summary_url: `/api/v1/results/${jobId}/summary`,
-      },
+      artifacts: {},
     },
   };
 }
@@ -293,8 +292,18 @@ export async function runBackendSmokeCheck(options = {}) {
         activeAdapter === "mock"
     );
 
+    const analysisAvailable =
+      activeAdapter === "mock"
+        ? systemStatus?.mock_available === true
+          && systemStatus?.analysis_available === true
+        : modelReady === true
+          && activeAdapter !== "none"
+          && systemStatus?.analysis_available !== false
+          && systemStatus?.real_inference_available !== false;
+
     return {
-      ok: Boolean(healthOk && statusOk && modelReady !== false),
+      ok: Boolean(healthOk && statusOk && analysisAvailable),
+      analysisAvailable,
       isMock,
       healthOk,
       statusOk,
@@ -312,6 +321,7 @@ export async function runBackendSmokeCheck(options = {}) {
       healthOk: false,
       statusOk: false,
       modelReady: null,
+      analysisAvailable: false,
       activeAdapter: null,
       executionDevice: null,
       modelMetadata: null,
@@ -341,6 +351,7 @@ export async function getJobStatus(jobId) {
     const mockEnvelope = generateMockAnalysisResponse({ job_id: jobId });
     return {
       _isMock: true,
+      _isSampleFixture: true,
       job_id: jobId,
       status: JOB_STATUS.COMPLETED,
       created_at: mockEnvelope.timestamp,
