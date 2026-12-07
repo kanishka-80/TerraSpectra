@@ -2,7 +2,7 @@
 
 **Owner:** Ritvik (Frontend & GIS Engineering)  
 **Branch:** `Ritik`  
-**Schedule:** Week 4 (2–8 December 2026) — Day 4 Multi-Temporal Slider & Live Integration Readiness (Pending Live Smoke Execution)  
+**Schedule:** Week 4 (2–8 December 2026) — Day 5 ViT Attention Overlay & Live Integration Readiness (Pending Live Smoke Execution)  
 **Contract Reference:** `frontend/docs/api_contract.md` (v2.1.0), `frontend/docs/model_output_contract.md` (v2.0.0)
 
 ---
@@ -61,7 +61,7 @@
    - If backend queues a job, `Dashboard.jsx` polls `GET /api/v1/jobs/{job_id}` and renders the live progress bar (`Queued...` → `Running (XX%)...`).
 3. **Inspect Map & Spatial Filters (`MapView.jsx`):**
    - Verify `PROVISIONAL DEMO` banner is shown whenever `isMock` / `active_adapter === "mock"`, and hidden only for verified live model inference.
-   - Toggle `Prediction Polygons`, `Stress Alerts`, and `Tile Grid Outlines` in `LayerControls.jsx`.
+   - Toggle `Raster Overlay`, `ViT Attention`, `Prediction Polygons`, `Stress Alerts`, and `Tile Grid Outlines` in `LayerControls.jsx`.
    - Filter by `Scene`, `Class`, `Acquisition Date`, keyword search, or `Stress Alerts Only` in `PredictionFilters.jsx`; scrub multi-date passes in `TimeSeriesSlider.jsx`; verify `MapLegend.jsx` counts update live.
 4. **Select Feature & Verify Honest Semantics (`DetailsPanel.jsx` & `ModelMetadata.jsx`):**
    - Click a tile/point to inspect class label, explicit score label (`Softmax Score` / `Calibrated Confidence` / `Raw Model Score`), `± uncertainty%` (or `"Not estimated"`), multi-class breakdown, and model/CRS provenance.

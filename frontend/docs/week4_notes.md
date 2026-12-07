@@ -92,5 +92,29 @@
   - `frontend/src/map/__tests__/predictionFilters.test.js`: Added tests for `summarizeTimelineDates()` and `stepTimelineDate()`.
 
 #### 2. Verification & Remaining Checks
+- **Local Test/Lint/Build Execution:** `npm test` (114/115 passed before `BitmapLayer` test fix), `npm run build` succeeded in `954ms`. Fixed `BitmapLayer` async-prop test assertion and `MapView.jsx` `useEffect` lint warning in follow-up commit.
+- **Commits:** `feat(frontend): add multi-temporal time-series pass slider` (`1427b361`), `fix(frontend): resolve BitmapLayer test assertion and MapView lint warning` (`167f584f`).
+
+---
+
+## Day 5 — Monday, 7 December 2026
+
+### Focus: Vision Transformer (ViT) Spatial Attention Overlay
+
+#### 1. Tasks Completed
+- **Adapter Support for ViT Attention Outputs (`frontend/src/adapters/predictionAdapter.js`):**
+  - Preserved optional `artifacts.attentionMapUrl` (`attention_map_url` / `vit_attention_url`) and per-feature `attentionScore` (`attention_score` / `vit_attention` / `attention` in `[0, 1]`), defaulting strictly to `null` when omitted.
+- **Deck.gl ViT Attention Layer (`frontend/src/map/layers/layerFactory.js`):**
+  - Added `getFeatureAttention()`, `colorForAttention()`, and `buildVitAttentionLayer()` to render per-patch ViT attention weights on a warm-amber-to-violet intensity ramp when emitted.
+  - Reused `buildRasterArtifactLayer()` to render optional georeferenced `attention_map_url` bitmap overlays (`vit-attention-bitmap-layer`).
+- **Controls, Map & Details Integration (`frontend/src/components/LayerControls.jsx`, `frontend/src/map/MapView.jsx`, `frontend/src/pages/Dashboard.jsx`, `frontend/src/components/DetailsPanel.jsx`, `frontend/src/App.css`):**
+  - Added `ViT Attention` toggle (`hasAttention` availability check, disabled when no attention output is emitted) to `LayerControls.jsx`.
+  - Wired `attentionArtifact` and per-feature `vit-attention-vector-layer` into `MapView.jsx` and `Dashboard.jsx` with live non-mock guards and error-banner fallback.
+  - Surfaced `ViT Attention` percentage in `DetailsPanel.jsx` whenever `selectedFeature.attentionScore` is present.
+- **Unit Tests Added:**
+  - `frontend/src/map/__tests__/layerFactory.test.js`: Added tests for `getFeatureAttention()`, `colorForAttention()`, and `buildVitAttentionLayer()`.
+  - `frontend/src/adapters/__tests__/predictionAdapter.test.js`: Added test verifying `attention_map_url` and `attention_score` mapping.
+
+#### 2. Verification & Remaining Checks
 - **Local Test/Lint/Build Execution:** Pending execution in user terminal (`cd frontend && npm test && npm run lint && npm run build`).
 - **Live Backend Smoke Check:** Still pending live run against `http://localhost:8000` with Kanishka's FastAPI server active.

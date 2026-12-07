@@ -21,9 +21,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { SAMPLE_FEATURES } from "./layers/predictionLayer.js";
 import {
   buildRasterArtifactLayer,
+  buildVitAttentionLayer,
   buildPredictionLayer,
   buildStressAlertLayer,
   buildTileBoundaryLayer,
+  getFeatureAttention,
 } from "./layers/layerFactory.js";
 import { isValidBoundingBox } from "../types/prediction.js";
 
@@ -46,6 +48,7 @@ const INITIAL_VIEW_STATE = {
 export default function MapView({
   features = SAMPLE_FEATURES,
   rasterArtifact = null,
+  attentionArtifact = null,
   isDemo = true,
   isLoading = false,
   errorMessage = null,
@@ -54,19 +57,29 @@ export default function MapView({
   // Layer visibility state
   const [layerVisibility, setLayerVisibility] = useState({
     raster: true,
+    attention: true,
     predictions: true,
     alerts: true,
     boundaries: true,
   });
   const [rasterErrorState, setRasterErrorState] = useState(null);
+  const [attentionErrorState, setAttentionErrorState] = useState(null);
 
   const rasterError =
     rasterErrorState?.url === rasterArtifact?.url
       ? rasterErrorState.message
       : null;
 
+  const attentionError =
+    attentionErrorState?.url === attentionArtifact?.url
+      ? attentionErrorState.message
+      : null;
+
   const hasRaster = Boolean(
     rasterArtifact?.url && isValidBoundingBox(rasterArtifact?.bounds)
+  );
+  const hasAttentionArtifact = Boolean(
+    attentionArtifact?.url && isValidBoundingBox(attentionArtifact?.bounds)
   );
 
   // Feature selection & hover hook
@@ -84,6 +97,13 @@ export default function MapView({
     () => (Array.isArray(features) ? features : []),
     [features]
   );
+
+  const hasAttentionFeatures = useMemo(
+    () => safeFeatures.some((f) => getFeatureAttention(f) !== null),
+    [safeFeatures]
+  );
+
+  const hasAttention = hasAttentionArtifact || hasAttentionFeatures;
 
   // Spatial & attribute filters hook
   const {
@@ -171,6 +191,25 @@ export default function MapView({
       if (rasterLayer) activeLayers.push(rasterLayer);
     }
 
+    // 0b. Georeferenced ViT Attention Bitmap Layer (when emitted as raster artifact)
+    if (hasAttentionArtifact && layerVisibility.attention) {
+      const attentionBitmap = buildRasterArtifactLayer(
+        "vit-attention-bitmap-layer",
+        attentionArtifact.url,
+        attentionArtifact.bounds,
+        {
+          opacity: 0.6,
+          onError: () => {
+            setAttentionErrorState({
+              url: attentionArtifact.url,
+              message: "ViT attention map image could not be loaded from backend.",
+            });
+          },
+        }
+      );
+      if (attentionBitmap) activeLayers.push(attentionBitmap);
+    }
+
     if (filteredFeatures.length === 0) return activeLayers;
 
     // 1. Boundary Grid layer
@@ -196,6 +235,15 @@ export default function MapView({
       if (predLayer) activeLayers.push(predLayer);
     }
 
+    // 2b. Per-Patch ViT Attention Overlay (when emitted as feature weights)
+    if (hasAttentionFeatures && layerVisibility.attention) {
+      const attentionVectorLayer = buildVitAttentionLayer(
+        "vit-attention-vector-layer",
+        filteredFeatures
+      );
+      if (attentionVectorLayer) activeLayers.push(attentionVectorLayer);
+    }
+
     // 3. Stress Alert Highlights (Top)
     if (layerVisibility.alerts) {
       const alertLayer = buildStressAlertLayer(
@@ -212,6 +260,9 @@ export default function MapView({
   }, [
     hasRaster,
     rasterArtifact,
+    hasAttentionArtifact,
+    attentionArtifact,
+    hasAttentionFeatures,
     filteredFeatures,
     layerVisibility,
     selectedFeatureId,
@@ -224,10 +275,14 @@ export default function MapView({
     !layerVisibility.predictions &&
     !layerVisibility.alerts &&
     !layerVisibility.boundaries &&
-    (!hasRaster || !layerVisibility.raster);
+    (!hasRaster || !layerVisibility.raster) &&
+    (!hasAttention || !layerVisibility.attention);
 
   const activeLayerCount = Object.entries(layerVisibility).filter(
-    ([key, enabled]) => Boolean(enabled) && (key !== "raster" || hasRaster)
+    ([key, enabled]) =>
+      Boolean(enabled) &&
+      (key !== "raster" || hasRaster) &&
+      (key !== "attention" || hasAttention)
   ).length;
 
   return (
@@ -282,7 +337,7 @@ export default function MapView({
         )}
 
         {/* Empty State Overlay if no raw features or raster exist */}
-        {safeFeatures.length === 0 && !hasRaster && !isLoading && (
+        {safeFeatures.length === 0 && !hasRaster && !hasAttentionArtifact && !isLoading && (
           <div className="map-overlay-message empty-overlay">
             <Layers size={36} />
             <h4>No Prediction Layers Available</h4>
@@ -313,7 +368,7 @@ export default function MapView({
         )}
 
         {/* All Layers Hidden Overlay */}
-        {allLayersHidden && (filteredFeatures.length > 0 || hasRaster) && (
+        {allLayersHidden && (filteredFeatures.length > 0 || hasRaster || hasAttention) && (
           <div className="map-overlay-message hidden-layers-overlay">
             <Layers size={32} />
             <h4>All Map Layers Hidden</h4>
@@ -324,6 +379,7 @@ export default function MapView({
               onClick={() =>
                 setLayerVisibility({
                   raster: true,
+                  attention: true,
                   predictions: true,
                   alerts: true,
                   boundaries: true,
@@ -335,11 +391,11 @@ export default function MapView({
           </div>
         )}
 
-        {/* Raster Artifact Load Warning */}
-        {rasterError && !errorMessage && (
+        {/* Raster / ViT Attention Artifact Load Warning */}
+        {(rasterError || attentionError) && !errorMessage && (
           <div className="map-raster-warning" role="status">
             <AlertCircle size={15} />
-            <span>{rasterError}</span>
+            <span>{rasterError || attentionError}</span>
           </div>
         )}
 
@@ -400,6 +456,7 @@ export default function MapView({
           onToggleLayer={handleToggleLayer}
           totalFeatures={counts.visible}
           hasRaster={hasRaster}
+          hasAttention={hasAttention}
         />
 
         <MapLegend

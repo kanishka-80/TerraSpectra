@@ -3719,6 +3719,10 @@
   color: #2563eb;
 }
 
+.toggle-icon.attention-icon {
+  color: #9333ea;
+}
+
 .layer-toggle-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;

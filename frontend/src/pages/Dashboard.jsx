@@ -114,10 +114,14 @@ export default function Dashboard() {
     ? SAMPLE_FEATURES
     : [];
 
-  // Resolve optional backend raster artifact overlay (only for live non-mock outputs)
+  // Resolve optional backend raster & ViT attention artifact overlays (live non-mock outputs only)
   const resolvedRasterUrl =
     viewModel && !viewModel.isMock
       ? resolveRasterUrl(viewModel.artifacts?.rasterDownloadUrl, BASE_URL)
+      : null;
+  const resolvedAttentionUrl =
+    viewModel && !viewModel.isMock
+      ? resolveRasterUrl(viewModel.artifacts?.attentionMapUrl, BASE_URL)
       : null;
   const resolvedRasterBounds = isValidBoundingBox(viewModel?.metadata?.bounds)
     ? viewModel.metadata.bounds
@@ -125,6 +129,10 @@ export default function Dashboard() {
   const rasterArtifact =
     resolvedRasterUrl && isValidBoundingBox(resolvedRasterBounds)
       ? { url: resolvedRasterUrl, bounds: resolvedRasterBounds }
+      : null;
+  const attentionArtifact =
+    resolvedAttentionUrl && isValidBoundingBox(resolvedRasterBounds)
+      ? { url: resolvedAttentionUrl, bounds: resolvedRasterBounds }
       : null;
 
   // Selected dataset config
@@ -388,6 +396,7 @@ export default function Dashboard() {
         <MapView
           features={activeFeatures}
           rasterArtifact={rasterArtifact}
+          attentionArtifact={attentionArtifact}
           isDemo={isDemoMode}
           isLoading={isLoading}
           errorMessage={formattedErrorMessage}

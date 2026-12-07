@@ -91,6 +91,7 @@ export function DetailsPanel({
     scoreType,
     scores,
     uncertainty,
+    attentionScore,
     metadata = {},
     _isMock,
     _isSampleFixture,
@@ -204,6 +205,17 @@ export function DetailsPanel({
             </div>
             <span className="metric-value">{formattedUncertainty}</span>
           </div>
+
+          {typeof attentionScore === "number" && (
+            <div className="metric-box">
+              <div className="metric-header-row">
+                <span className="metric-label">ViT Attention</span>
+              </div>
+              <span className="metric-value">
+                {(attentionScore * 100).toFixed(1)}%
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Multi-Class Score Breakdown (if available) */}

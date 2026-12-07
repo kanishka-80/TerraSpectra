@@ -9,10 +9,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   colorForClass,
+  colorForAttention,
   isValidCoordinate,
   calculateFeatureBounds,
   resolveRasterUrl,
   buildRasterArtifactLayer,
+  buildVitAttentionLayer,
+  getFeatureAttention,
   buildPredictionLayer,
   buildStressAlertLayer,
   buildTileBoundaryLayer,
@@ -186,6 +189,66 @@ describe("layerFactory", () => {
       assert.equal(layer.constructor.layerName, "BitmapLayer");
       assert.deepEqual(layer.props.bounds, bounds);
       assert.equal(layer.props.opacity, 0.6);
+    });
+  });
+
+  describe("ViT Spatial Attention Overlay", () => {
+    it("should extract valid attention weights in [0, 1] and ignore invalid values", () => {
+      assert.equal(getFeatureAttention({ attentionScore: 0.72 }), 0.72);
+      assert.equal(
+        getFeatureAttention({ properties: { attention_score: 0.4 } }),
+        0.4
+      );
+      assert.equal(
+        getFeatureAttention({ properties: { vit_attention: 1.0 } }),
+        1.0
+      );
+      assert.equal(getFeatureAttention({ properties: { attention: -0.1 } }), null);
+      assert.equal(getFeatureAttention({ properties: { attention: 1.5 } }), null);
+      assert.equal(getFeatureAttention({ properties: {} }), null);
+    });
+
+    it("should map attention weights to warm-to-violet RGBA colors", () => {
+      const low = colorForAttention(0);
+      const high = colorForAttention(1);
+      assert.equal(low.length, 4);
+      assert.equal(high.length, 4);
+      assert.ok(high[3] > low[3]);
+    });
+
+    it("should return null when no spatial features include attention scores", () => {
+      const noAttention = [
+        {
+          type: "Feature",
+          id: "f1",
+          properties: { class: "healthy" },
+          geometry: { type: "Point", coordinates: [80.2, 13.08] },
+        },
+      ];
+      assert.equal(buildVitAttentionLayer("vit-empty", noAttention), null);
+    });
+
+    it("should construct a GeoJsonLayer containing only features with attention weights", () => {
+      const mixed = [
+        {
+          type: "Feature",
+          id: "att_1",
+          properties: { class: "stressed", attention_score: 0.88 },
+          geometry: { type: "Point", coordinates: [80.205, 13.085] },
+        },
+        {
+          type: "Feature",
+          id: "no_att_2",
+          properties: { class: "healthy" },
+          geometry: { type: "Point", coordinates: [80.208, 13.088] },
+        },
+      ];
+
+      const layer = buildVitAttentionLayer("vit-test", mixed);
+      assert.ok(layer);
+      assert.equal(layer.id, "vit-test");
+      assert.equal(layer.props.data.features.length, 1);
+      assert.equal(layer.props.data.features[0].id, "att_1");
     });
   });
 });

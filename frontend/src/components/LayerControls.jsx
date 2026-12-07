@@ -3,6 +3,7 @@
  *
  * Controls layer visibility for Deck.gl map visualization:
  *   • Raster Artifact Overlay (Georeferenced BitmapLayer)
+ *   • ViT Attention Overlay (Spatial attention heatmap / weights)
  *   • Prediction Overlays (Polygons & Points)
  *   • Stress Alerts (Highlighted stress anomalies)
  *   • Tile Boundaries (Grid outlines)
@@ -17,11 +18,13 @@ import {
   AlertTriangle,
   Grid,
   Image as ImageIcon,
+  Sparkles,
 } from "lucide-react";
 
 export function LayerControls({
   layerVisibility = {
     raster: true,
+    attention: true,
     predictions: true,
     alerts: true,
     boundaries: true,
@@ -29,9 +32,13 @@ export function LayerControls({
   onToggleLayer,
   totalFeatures = 0,
   hasRaster = false,
+  hasAttention = false,
 }) {
   const activeCount = Object.entries(layerVisibility).filter(
-    ([key, enabled]) => Boolean(enabled) && (key !== "raster" || hasRaster)
+    ([key, enabled]) =>
+      Boolean(enabled) &&
+      (key !== "raster" || hasRaster) &&
+      (key !== "attention" || hasAttention)
   ).length;
   const totalToggleCount = Object.keys(layerVisibility).length;
 
@@ -84,6 +91,46 @@ export function LayerControls({
           <span
             className={`toggle-switch-indicator ${
               hasRaster && layerVisibility.raster ? "on" : "off"
+            }`}
+          />
+        </button>
+
+        {/* ViT Spatial Attention Overlay */}
+        <button
+          type="button"
+          className={`layer-toggle-btn ${
+            hasAttention && layerVisibility.attention ? "active" : ""
+          }`}
+          onClick={() => onToggleLayer("attention")}
+          aria-pressed={Boolean(hasAttention && layerVisibility.attention)}
+          disabled={!hasAttention}
+          title={
+            hasAttention
+              ? "Toggle Vision Transformer spatial attention overlay"
+              : "No ViT attention map emitted for the current scene"
+          }
+        >
+          <div className="toggle-left">
+            <Sparkles
+              size={16}
+              className={`toggle-icon ${
+                hasAttention && layerVisibility.attention
+                  ? "attention-icon"
+                  : "muted-icon"
+              }`}
+            />
+            <div className="toggle-label-group">
+              <span className="toggle-label">ViT Attention</span>
+              <span className="toggle-desc">
+                {hasAttention
+                  ? "Vision Transformer spatial attention"
+                  : "Awaiting ViT attention output"}
+              </span>
+            </div>
+          </div>
+          <span
+            className={`toggle-switch-indicator ${
+              hasAttention && layerVisibility.attention ? "on" : "off"
             }`}
           />
         </button>

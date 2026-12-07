@@ -320,7 +320,37 @@ describe("Model Prediction Response Adapter (Day 2)", () => {
 
       // Artifacts verification
       assert.equal(vm.artifacts.rasterDownloadUrl, "/api/v1/results/job_w3_real_001/raster");
+      assert.equal(vm.artifacts.attentionMapUrl, null);
       assert.equal(vm.metadata.bounds, null);
+      assert.equal(feat1.attentionScore, null);
+    });
+
+    it("should preserve optional ViT attention_map_url and per-feature attention_score", () => {
+      const vitPayload = {
+        ...SAMPLE_WEEK3_REAL_RESPONSE,
+        data: {
+          ...SAMPLE_WEEK3_REAL_RESPONSE.data,
+          features: SAMPLE_WEEK3_REAL_RESPONSE.data.features.map((f, idx) => ({
+            ...f,
+            properties: {
+              ...f.properties,
+              attention_score: idx === 0 ? 0.35 : 0.91,
+            },
+          })),
+          artifacts: {
+            ...SAMPLE_WEEK3_REAL_RESPONSE.data.artifacts,
+            attention_map_url: "/api/v1/results/job_w3_real_001/attention",
+          },
+        },
+      };
+
+      const vm = adaptPredictionResponse(vitPayload);
+      assert.equal(
+        vm.artifacts.attentionMapUrl,
+        "/api/v1/results/job_w3_real_001/attention"
+      );
+      assert.equal(vm.features[0].attentionScore, 0.35);
+      assert.equal(vm.features[1].attentionScore, 0.91);
     });
 
     it("should preserve valid metadata bounding_box for raster artifact alignment", () => {

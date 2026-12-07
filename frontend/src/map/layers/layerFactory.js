@@ -103,6 +103,56 @@ export function isAlertFeature(feature) {
   return cls === CONFIRMED_CLASSES.STRESSED;
 }
 
+/**
+ * Extract normalized ViT spatial attention weight in [0, 1], or null if absent.
+ *
+ * @param {object} feature
+ * @returns {number|null}
+ */
+export function getFeatureAttention(feature) {
+  if (!feature) return null;
+  const raw =
+    feature.attentionScore ??
+    feature.properties?.attention_score ??
+    feature.properties?.vit_attention ??
+    feature.properties?.attention;
+
+  if (typeof raw !== "number" || Number.isNaN(raw) || raw < 0 || raw > 1) {
+    return null;
+  }
+  return raw;
+}
+
+/**
+ * Map a normalized ViT attention weight [0, 1] to an RGBA heatmap color.
+ *
+ * @param {number} weight
+ * @param {number} [maxAlpha=200]
+ * @returns {number[]} [r, g, b, a]
+ */
+export function colorForAttention(weight, maxAlpha = 200) {
+  const clamped = Math.max(0, Math.min(1, Number(weight) || 0));
+  const alpha = Math.round(45 + clamped * Math.max(0, maxAlpha - 45));
+
+  if (clamped < 0.5) {
+    const t = clamped * 2;
+    return [
+      Math.round(250 + (249 - 250) * t),
+      Math.round(204 + (115 - 204) * t),
+      Math.round(21 + (22 - 21) * t),
+      alpha,
+    ];
+  }
+
+  const t = (clamped - 0.5) * 2;
+  return [
+    Math.round(249 + (168 - 249) * t),
+    Math.round(115 + (85 - 115) * t),
+    Math.round(22 + (247 - 22) * t),
+    alpha,
+  ];
+}
+
 // ─── GEOSPATIAL VALIDATION HELPERS ───────────────────────────────────────────
 
 /**
@@ -398,18 +448,62 @@ export function buildRasterArtifactLayer(id, rasterUrl, bounds, opts = {}) {
   });
 }
 
+/**
+ * Build a GeoJsonLayer visualizing Vision Transformer (ViT) per-patch spatial attention weights.
+ * Returns null if no spatial features carry valid attention weights.
+ *
+ * @param {string} id
+ * @param {object[]} features
+ * @param {object} [opts]
+ * @returns {GeoJsonLayer|null}
+ */
+export function buildVitAttentionLayer(id, features, opts = {}) {
+  const spatialFeatures = filterSpatialFeatures(features);
+  const attentionFeatures = spatialFeatures.filter(
+    (f) => getFeatureAttention(f) !== null
+  );
+
+  if (attentionFeatures.length === 0) return null;
+
+  const { opacity = 0.85, ...extraOpts } = opts;
+
+  return new GeoJsonLayer({
+    id: id || "vit-attention-vector-layer",
+    data: {
+      type: "FeatureCollection",
+      features: attentionFeatures,
+    },
+    pickable: false,
+    stroked: true,
+    filled: true,
+    opacity,
+    lineWidthMinPixels: 1.5,
+    getFillColor: (feature) =>
+      colorForAttention(getFeatureAttention(feature) ?? 0),
+    getLineColor: [147, 51, 234, 190],
+    getLineWidth: 2,
+    getPointRadius: (feature) =>
+      40 + (getFeatureAttention(feature) ?? 0) * 80,
+    pointRadiusMinPixels: 6,
+    ...extraOpts,
+  });
+}
+
 export default {
   CLASS_COLORS,
   CLASS_LABELS,
   colorForClass,
+  colorForAttention,
   getFeatureClass,
   getFeatureId,
+  getFeatureAttention,
   isAlertFeature,
   isValidCoordinate,
   calculateFeatureBounds,
   filterSpatialFeatures,
   resolveRasterUrl,
   buildRasterArtifactLayer,
+  buildVitAttentionLayer,
   buildPredictionLayer,
   buildStressAlertLayer,
   buildTileBoundaryLayer,

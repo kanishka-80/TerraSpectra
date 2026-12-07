@@ -59,6 +59,7 @@ export function createEmptyViewModel(notice = "No prediction data available.") {
     features: [],
     artifacts: {
       rasterDownloadUrl: null,
+      attentionMapUrl: null,
       summaryUrl: null,
     },
     hasSpatialData: false,
@@ -119,6 +120,19 @@ export function adaptFeature(
       ? props.uncertainty
       : null;
 
+  const rawAttention =
+    props.attention_score ??
+    props.vit_attention ??
+    props.attention ??
+    rawFeature.attentionScore;
+  const attentionScore =
+    typeof rawAttention === "number" &&
+    !Number.isNaN(rawAttention) &&
+    rawAttention >= 0 &&
+    rawAttention <= 1
+      ? rawAttention
+      : null;
+
   // Geometry validation: ensure coordinates array exists if geometry is present
   const rawGeom = rawFeature.geometry;
   const isValidGeometry = Boolean(
@@ -157,6 +171,7 @@ export function adaptFeature(
     confidence: score, // Backward compatibility with Week 2 UI components
     scores: props.scores && typeof props.scores === "object" ? props.scores : null,
     uncertainty,
+    attentionScore,
     metadata: {
       sceneId: featureMeta.scene_id || featureMeta.sceneId || props.scene_id || null,
       tileId: featureMeta.tile_id || featureMeta.tileId || props.tile_id || null,
@@ -420,6 +435,10 @@ export function adaptPredictionResponse(rawResponse) {
     features: adaptedFeatures,
     artifacts: {
       rasterDownloadUrl: data.artifacts?.raster_download_url || null,
+      attentionMapUrl:
+        data.artifacts?.attention_map_url ||
+        data.artifacts?.vit_attention_url ||
+        null,
       summaryUrl: data.artifacts?.summary_url || null,
     },
     hasSpatialData,
