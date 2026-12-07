@@ -547,3 +547,19 @@ Unapproved checkpoint or source URL fields produce validation errors.
 
 Fixture-based verification does not represent actual
 trained model execution or production data access.
+
+## Final Reproducible Demonstration
+
+Start the backend:
+
+    python backend/scripts/run_demo.py
+
+Verify all local demonstration checks:
+
+    python backend/scripts/run_demo.py --verify
+
+The verified mock response does not contain actual disease
+predictions, fabricated geographic features or scientific metrics.
+
+See the [deployment guide](week4_day6_deployment_guide.md)
+for the complete manual analysis and job retrieval walkthrough.
