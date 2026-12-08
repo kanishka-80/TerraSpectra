@@ -1,0 +1,49 @@
+{
+  "dataset_doi": "10.5061/dryad.2jm63xsrm",
+  "schema_status": "planned_not_validated",
+  "crop": "Oryza sativa L.",
+  "experiment": {
+    "duration_days": 18,
+    "genotype_count": 6,
+    "replicates_per_treatment_and_line": 5,
+    "treatments": ["control", "salinity"]
+  },
+  "fields": {
+    "sample_id": "Unique observation identifier; assign after archive inspection",
+    "source_folder_name": "Original folder name; preserve exactly",
+    "observation_date": "Optional date; null if not verified",
+    "experimental_day": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18
+    },
+    "genotype_id": "Exact genotype identifier parsed from source folder",
+    "treatment": ["control", "salinity"],
+    "replicate_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "salinity_stress_label": {
+      "control": 0,
+      "salinity": 1,
+      "meaning": "Experimental treatment label, not a disease label"
+    },
+    "composite_image_path": "Path to 0_0_0.jpg",
+    "spectral_band_directory": "Directory containing spectral band images",
+    "label_source": "Original dataset folder name",
+    "validation_status": "pending_archive_inspection"
+  },
+  "spectral_data": {
+    "band_count": 243,
+    "wavelength_start_nm": 550,
+    "wavelength_end_nm": 1700,
+    "wavelength_mapping_status": "individual_band_mapping_not_verified"
+  },
+  "restrictions": [
+    "Do not invent genotype names or observation dates",
+    "Do not infer missing samples or labels",
+    "Do not use salinity labels as disease labels",
+    "Do not claim Na/K measurements are available until verified"
+  ]
+}
