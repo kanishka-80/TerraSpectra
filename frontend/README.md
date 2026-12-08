@@ -10,17 +10,17 @@
 
 The TerraSpectra Frontend is a model-aware web application and GIS dashboard engineered to visualize hyperspectral crop stress analytics, asynchronous inference workflows, and spatial field metadata. It connects to the FastAPI backend service (Kanishka) and presents outputs from the 3D-CNN / ViT machine learning pipelines (Harsh & Khushi).
 
-### Key Features (Week 3 Deliverables)
+### Key Features (Week 3–4 Deliverables)
 - **Prediction Exploration Dashboard (`Dashboard.jsx`):**
-  - Preset dataset/scene selector (`AVIRIS_CHENNAI_RICE_01`, `AVIRIS_CHENNAI_RICE_02`, `SAMPLE_DEMO_TILES`), `Run Analysis` trigger, quick stats strip, system readiness device pill, and Live API vs. Demo Mode indicator.
+  - Preset dataset/scene selector (`AVIRIS_CHENNAI_RICE_01`, `AVIRIS_CHENNAI_RICE_02`, `SAMPLE_DEMO_TILES`), `Run Analysis` trigger, quick stats strip, system readiness device pill, live probe error banner (`Recheck Backend`), and Live API vs. Demo Mode indicator.
 - **Asynchronous Job Polling & Resilience:**
-  - `POST /api/v1/analyze` integration with automatic polling of `GET /api/v1/jobs/{job_id}` (`queued` → `running` → `completed` / `failed`), `AbortController` cancellation, and accessible progress feedback (`role="progressbar"`).
+  - `POST /api/v1/analyze` integration with automatic polling of `GET /api/v1/jobs/{job_id}` (`queued` → `running` → `completed` / `failed`), `runBackendSmokeCheck()` diagnostics, `AbortController` cancellation, and accessible progress feedback (`role="progressbar"`).
 - **Decoupled Model Response Adapter (`predictionAdapter.js`):**
-  - Adapts Week 3 `StandardResponseEnvelope`, legacy Week 2 payloads, async job envelopes, unknown class categories, missing optional metadata, and non-spatial/tabular records into a consistent `PredictionViewModel`.
+  - Adapts Week 3–4 `StandardResponseEnvelope`, legacy Week 2 payloads, async job envelopes, `metadata.bounds`, ViT `attention_score` / `attention_map_url`, unknown class categories, missing optional metadata, and non-spatial/tabular records into a consistent `PredictionViewModel`.
 - **Interactive Deck.gl Geospatial Map (`MapView.jsx`):**
-  - Multi-geometry rendering (`Polygon`, `MultiPolygon`, `Point`, `MultiPoint`) with `filterSpatialFeatures()` protection against `geometry: null`.
+  - Multi-geometry rendering (`Polygon`, `MultiPolygon`, `Point`, `MultiPoint`), georeferenced raster artifact `BitmapLayer`, toggleable `ViT Attention` overlay, and `filterSpatialFeatures()` protection against `geometry: null`.
   - Carto Positron basemap via MapLibre GL in WGS-84 / `EPSG:4326`.
-  - Real-time `PredictionFilters` (Scene, Class, Acquisition Date, Keyword Search, Stress Alerts Only) synchronized with `MapLegend` counts and `DetailsPanel` hidden-selection warnings.
+  - Real-time `PredictionFilters` (Scene, Class, Acquisition Date, Keyword Search, Stress Alerts Only) and `TimeSeriesSlider` pass scrubber synchronized with `MapLegend` counts and `DetailsPanel` hidden-selection warnings.
 - **Model Transparency & Score Semantics (`formatPrediction.js`, `ModelMetadata.jsx`, `DetailsPanel.jsx`):**
   - Enforces explicit score labeling (`Softmax Score`, `Calibrated Confidence`, `Raw Model Score`) without conflating numeric scores with disease probability.
   - Displays multi-class score breakdowns, uncertainty estimation (`± X.X%` or `"Not estimated"`), checkpoint/device provenance, and Live vs. Mock badges.
@@ -116,7 +116,8 @@ frontend/
 │   ├── week3_integration_notes.md   # Week 3 integration & edge-case verification report
 │   ├── week3_handoff.md             # Week 3 final handoff report
 │   ├── week3_notes.md               # Week 3 daily execution log (Days 1–7)
-│   └── week4_notes.md               # Week 4 integration & verification log
+│   ├── week4_handoff.md             # Week 4 final integration handoff report
+│   └── week4_notes.md               # Week 4 daily execution log (Days 1–6)
 ├── public/                          # Static assets & SVG icons
 ├── src/
 │   ├── adapters/

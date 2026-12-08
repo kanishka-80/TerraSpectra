@@ -2,7 +2,7 @@
 
 **Owner:** Ritvik (Frontend & GIS Engineering)  
 **Branch:** `Ritik`  
-**Schedule:** Week 4 (2–8 December 2026) — Day 5 ViT Attention Overlay & Live Integration Readiness (Pending Live Smoke Execution)  
+**Schedule:** Week 4 (2–8 December 2026) — Day 6 Final Handoff & Build Polish (Pending Live Smoke Execution)  
 **Contract Reference:** `frontend/docs/api_contract.md` (v2.1.0), `frontend/docs/model_output_contract.md` (v2.0.0)
 
 ---

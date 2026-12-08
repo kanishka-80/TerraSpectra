@@ -1,5 +1,5 @@
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, lazy, Suspense } from "react";
 import {
   LayoutDashboard, ScanLine, Sprout, History, Settings,
   Bell, Search, Leaf, Upload, ImagePlus, ArrowRight,
@@ -9,11 +9,12 @@ import {
 } from "lucide-react";
 import "./App.css";
 import { usePrediction } from "./hooks/usePrediction.js";
-import DiseaseAnalysis from "./pages/DiseaseAnalysis.jsx";
-import ScanHistory from "./pages/ScanHistory.jsx";
-import SettingsPage from "./pages/Settings.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
-import MapView from "./map/MapView.jsx";
+
+const DiseaseAnalysis = lazy(() => import("./pages/DiseaseAnalysis.jsx"));
+const ScanHistory = lazy(() => import("./pages/ScanHistory.jsx"));
+const SettingsPage = lazy(() => import("./pages/Settings.jsx"));
+const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
+const MapView = lazy(() => import("./map/MapView.jsx"));
 
 const navItems = [
   { name: "About", icon: Info },
@@ -1772,7 +1773,9 @@ function App() {
             </p>
           </div>
 
-          <MapView isDemo={true} />
+          <Suspense fallback={<div className="page-loading-fallback">Loading map preview...</div>}>
+            <MapView isDemo={true} />
+          </Suspense>
 
           <div className="upload-footer-actions">
             <button
@@ -2309,28 +2312,30 @@ function App() {
         )}
 
         <div className={`page-content ${activePage === "About" ? "about-full-bleed" : ""}`}>
-          {activePage === "Overview"
-            ? renderOverview()
-            : activePage === "Crop Scanner"
-              ? renderScanner()
-              : activePage === "Map View"
-                ? <Dashboard />
-                : activePage === "About"
-                ? renderAbout()
-                : activePage === "Disease Analysis"
-                  ? (
-                    <DiseaseAnalysis
-                      selectedMedia={selectedMedia}
-                      selectedImages={selectedImages}
-                      mediaType={mediaType}
-                      onNavigate={setActivePage}
-                    />
-                  )
-                  : activePage === "Scan History"
-                    ? <ScanHistory />
-                    : activePage === "Settings"
-                      ? <SettingsPage />
-                      : renderOtherPage()}
+          <Suspense fallback={<div className="page-loading-fallback">Loading workspace module...</div>}>
+            {activePage === "Overview"
+              ? renderOverview()
+              : activePage === "Crop Scanner"
+                ? renderScanner()
+                : activePage === "Map View"
+                  ? <Dashboard />
+                  : activePage === "About"
+                  ? renderAbout()
+                  : activePage === "Disease Analysis"
+                    ? (
+                      <DiseaseAnalysis
+                        selectedMedia={selectedMedia}
+                        selectedImages={selectedImages}
+                        mediaType={mediaType}
+                        onNavigate={setActivePage}
+                      />
+                    )
+                    : activePage === "Scan History"
+                      ? <ScanHistory />
+                      : activePage === "Settings"
+                        ? <SettingsPage />
+                        : renderOtherPage()}
+          </Suspense>
         </div>
       </main>
     </div>

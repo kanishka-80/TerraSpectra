@@ -118,3 +118,24 @@
 #### 2. Verification & Remaining Checks
 - **Local Test/Lint/Build Execution:** Pending execution in user terminal (`cd frontend && npm test && npm run lint && npm run build`).
 - **Live Backend Smoke Check:** Still pending live run against `http://localhost:8000` with Kanishka's FastAPI server active.
+- **Commit:** `feat(frontend): add toggleable ViT spatial attention overlay` (`de816f9f`).
+
+---
+
+## Day 6 — Tuesday, 8 December 2026
+
+### Focus: Week 4 Final Handoff, Bundle Code-Splitting & End-to-End Integration Suite
+
+#### 1. Tasks Completed
+- **Vite 8 / Rolldown Chunk Splitting & Lazy Page Loading (`frontend/vite.config.js`, `frontend/src/App.jsx`, `frontend/src/App.css`):**
+  - Configured `build.rolldownOptions.output.codeSplitting.groups` to isolate `deckgl-vendor`, `maplibre-vendor`, and `react-vendor` chunks.
+  - Converted `Dashboard`, `MapView`, `DiseaseAnalysis`, `ScanHistory`, and `SettingsPage` imports in `App.jsx` to `React.lazy()` + `<Suspense>` with `.page-loading-fallback`.
+- **Week 4 End-to-End Integration Test Suite (`frontend/src/pages/__tests__/week4Integration.test.js`):**
+  - Added end-to-end integration test chaining `runBackendSmokeCheck()`, `adaptPredictionResponse()`, `resolveRasterUrl()`, `buildRasterArtifactLayer()` (`BitmapLayer`), `summarizeTimelineDates()`, `stepTimelineDate()`, `applyPredictionFilters()`, `buildVitAttentionLayer()`, `formatModelScore()`, and `getProvenanceInfo()`.
+- **Final Documentation & Handoff (`frontend/docs/week4_handoff.md`, `frontend/docs/final_integration_checklist.md`, `frontend/README.md`):**
+  - Authored `frontend/docs/week4_handoff.md` summarizing all Week 4 deliverables (Days 1–6), backend/ML/GIS integration contracts, and verification instructions.
+  - Updated `frontend/docs/final_integration_checklist.md` and `frontend/README.md` for Week 4 final delivery.
+
+#### 2. Verification & Live Handoff Status
+- **Local Verification:** Pending execution in user terminal (`cd frontend && npm test && npm run lint && npm run build`).
+- **Live Backend / ML / GIS Sign-Off:** Pending live execution against `http://localhost:8000` once Kanishka, Harsh, and Khushi run final backend/model integration.
