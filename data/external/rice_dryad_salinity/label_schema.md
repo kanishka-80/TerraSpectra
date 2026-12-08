@@ -32,3 +32,16 @@ It is not a rice disease diagnosis or disease-risk label.
 
 No observation records have been fabricated.
 The schema must be validated against the original archive before use.
+
+## Automated validation
+
+Run from the repository root:
+
+`bash scripts/data/validate_rice_salinity_manifest.sh`
+
+The validator checks the CSV header, required fields, unique sample IDs,
+experimental day, treatment, replicate range, and treatment-label consistency.
+
+The empty manifest template is accepted. No real observations are created
+by this validation process. CSV values containing commas or quotation marks
+are not supported by this initial validator.
