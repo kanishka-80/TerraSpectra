@@ -13,27 +13,23 @@ BEGIN {
   errors = 0
   rows = 0
 }
-
 NR == 1 {
   sub(/\r$/, "")
   if ($0 != expected) {
-    print "ERROR: CSV header does not match the required schema"
+    print "ERROR: CSV header does not match required schema"
     errors++
   }
   next
 }
-
 {
   sub(/\r$/, "")
   if ($0 == "") next
-
   rows++
 
   if (index($0, "\"") > 0) {
-    print "ERROR: Quoted CSV values are not supported at row " NR
+    print "ERROR: Quoted CSV values are unsupported at row " NR
     errors++
   }
-
   if (NF != 12) {
     print "ERROR: Expected 12 columns at row " NR ", found " NF
     errors++
@@ -52,46 +48,38 @@ NR == 1 {
     print "ERROR: Duplicate sample_id " $1
     errors++
   }
-
   if ($4 !~ /^[0-9]+$/ || $4 < 1 || $4 > 18) {
-    print "ERROR: experimental_day must be an integer from 1 to 18 at row " NR
+    print "ERROR: Invalid experimental_day at row " NR
     errors++
   }
-
   if ($6 != "control" && $6 != "salinity") {
     print "ERROR: Invalid treatment at row " NR
     errors++
   }
-
   if ($7 !~ /^[0-9]+$/ || $7 < 1 || $7 > 5) {
-    print "ERROR: replicate_id must be an integer from 1 to 5 at row " NR
+    print "ERROR: Invalid replicate_id at row " NR
     errors++
   }
-
   if ($8 != "0" && $8 != "1") {
-    print "ERROR: salinity_stress_label must be 0 or 1 at row " NR
+    print "ERROR: Invalid salinity_stress_label at row " NR
     errors++
   }
-
   if (($6 == "control" && $8 != "0") ||
       ($6 == "salinity" && $8 != "1")) {
-    print "ERROR: Treatment and salinity label do not match at row " NR
+    print "ERROR: Treatment and label mismatch at row " NR
     errors++
   }
 }
-
 END {
   if (NR == 0) {
     print "ERROR: Empty CSV file"
     exit 1
   }
-
   if (errors > 0) {
     print "FAILED: " errors " validation error(s)"
     exit 1
   }
-
   print "PASS: Manifest structure and labels are valid"
   print "Rows checked: " rows
-  if (rows == 0) print "Note: Empty template is valid; no observations were checked."
-}'
+  if (rows == 0) print "Note: Empty template; no observations checked."
+}' "$CSV"
