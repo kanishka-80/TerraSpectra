@@ -14,6 +14,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import { runBackendSmokeCheck } from "../../services/predictionService.js";
+import { USE_MOCK } from "../../services/apiClient.js";
 import { adaptPredictionResponse } from "../../adapters/predictionAdapter.js";
 import {
   resolveRasterUrl,
@@ -48,7 +49,8 @@ describe("Week 4 End-to-End Integration Suite (Day 6)", () => {
     });
 
     assert.equal(smoke.ok, true);
-    assert.equal(smoke.isMock, false);
+    assert.equal(smoke.isMock, USE_MOCK);
+    assert.equal(smoke.activeAdapter, "real");
     assert.equal(smoke.executionDevice, "cuda");
 
     const liveApiResponse = {
