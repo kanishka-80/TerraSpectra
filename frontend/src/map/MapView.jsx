@@ -66,12 +66,16 @@ export default function MapView({
   const [attentionErrorState, setAttentionErrorState] = useState(null);
 
   const rasterError =
-    rasterErrorState?.url === rasterArtifact?.url
+    rasterErrorState &&
+    rasterArtifact?.url &&
+    rasterErrorState.url === rasterArtifact.url
       ? rasterErrorState.message
       : null;
 
   const attentionError =
-    attentionErrorState?.url === attentionArtifact?.url
+    attentionErrorState &&
+    attentionArtifact?.url &&
+    attentionErrorState.url === attentionArtifact.url
       ? attentionErrorState.message
       : null;
 
