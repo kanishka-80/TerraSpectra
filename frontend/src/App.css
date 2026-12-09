@@ -4146,6 +4146,10 @@
   border-radius: 8px;
 }
 
+.metric-box-full {
+  grid-column: 1 / -1;
+}
+
 .metric-label {
   display: block;
   font-size: 10px;

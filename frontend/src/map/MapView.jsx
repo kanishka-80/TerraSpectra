@@ -144,10 +144,24 @@ export default function MapView({
     };
   }, [counts]);
 
+  // Clear stale selection if the underlying dataset changed and no longer contains the feature
+  const activeSelectedFeature = useMemo(() => {
+    if (!selectedFeature) return null;
+    const sId = selectedFeature.stableId || selectedFeature.id;
+    const existsInDataset = safeFeatures.some(
+      (f) =>
+        f.id === sId ||
+        f.stableId === sId ||
+        f.properties?.tile_id === sId ||
+        f.properties?.feature_id === sId
+    );
+    return existsInDataset ? selectedFeature : null;
+  }, [selectedFeature, safeFeatures]);
+
   // Check if the currently selected feature is hidden by active filter criteria
   const isSelectedHidden = useMemo(() => {
-    if (!selectedFeature) return false;
-    const sId = selectedFeature.stableId || selectedFeature.id;
+    if (!activeSelectedFeature) return false;
+    const sId = activeSelectedFeature.stableId || activeSelectedFeature.id;
     return !filteredFeatures.some(
       (f) =>
         f.id === sId ||
@@ -155,7 +169,7 @@ export default function MapView({
         f.properties?.tile_id === sId ||
         f.properties?.feature_id === sId
     );
-  }, [selectedFeature, filteredFeatures]);
+  }, [activeSelectedFeature, filteredFeatures]);
 
   // Compute category counts for MapLegend based on active filtered features
   const categoryCounts = useMemo(() => {
@@ -467,7 +481,7 @@ export default function MapView({
         />
 
         <DetailsPanel
-          selectedFeature={selectedFeature}
+          selectedFeature={activeSelectedFeature}
           onResetSelection={resetSelection}
           isDemo={isDemo}
           sceneSummary={sceneSummary}

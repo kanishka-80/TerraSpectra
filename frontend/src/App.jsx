@@ -443,7 +443,7 @@ function App() {
       inspectVideoQuality(enhancedFile);
 
       alert(
-        `Video upscaled to ${outputWidth} Ã— ${outputHeight}. The new WebM copy is silent. Upscaling does not restore details lost in the original video.`
+        `Video upscaled to ${outputWidth} × ${outputHeight}. The new WebM copy is silent. Upscaling does not restore details lost in the original video.`
       );
     } catch (error) {
       console.error("Video upscaling error:", error);
@@ -837,7 +837,7 @@ function App() {
               }`}
             >
               <strong>
-                {videoQuality.width} Ã— {videoQuality.height} video
+                {videoQuality.width} × {videoQuality.height} video
                 {videoQuality.lowQuality
                   ? " — Low resolution detected"
                   : " — Resolution looks suitable"}
@@ -1483,7 +1483,7 @@ function App() {
                   }`}
                 >
                   <strong>
-                    {videoQuality.width} Ã— {videoQuality.height} video
+                    {videoQuality.width} × {videoQuality.height} video
                     {videoQuality.lowQuality
                       ? " — Low resolution detected"
                       : " — Resolution looks suitable"}

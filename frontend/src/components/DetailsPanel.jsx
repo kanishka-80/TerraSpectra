@@ -207,9 +207,10 @@ export function DetailsPanel({
           </div>
 
           {typeof attentionScore === "number" && (
-            <div className="metric-box">
+            <div className="metric-box metric-box-full">
               <div className="metric-header-row">
-                <span className="metric-label">ViT Attention</span>
+                <span className="metric-label">ViT Spatial Attention</span>
+                <span className="metric-type-chip">attention_score</span>
               </div>
               <span className="metric-value">
                 {(attentionScore * 100).toFixed(1)}%

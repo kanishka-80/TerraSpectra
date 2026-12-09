@@ -18,22 +18,29 @@ export function useSelectedFeature(initialFeature = null) {
   const [rawHovered, setRawHovered] = useState(null);
 
   /** Adapted & normalized selected feature record. */
-  const selectedFeature = useMemo(
-    () => (rawSelected ? adaptFeature(rawSelected) : null),
-    [rawSelected]
-  );
+  const selectedFeature = useMemo(() => {
+    if (!rawSelected) return null;
+    if (rawSelected.scoreFormatted && rawSelected.metadata) {
+      return rawSelected;
+    }
+    return adaptFeature(rawSelected);
+  }, [rawSelected]);
 
   /** Adapted & normalized hovered feature record. */
-  const hoveredFeature = useMemo(
-    () => (rawHovered ? adaptFeature(rawHovered) : null),
-    [rawHovered]
-  );
+  const hoveredFeature = useMemo(() => {
+    if (!rawHovered) return null;
+    if (rawHovered.scoreFormatted && rawHovered.metadata) {
+      return rawHovered;
+    }
+    return adaptFeature(rawHovered);
+  }, [rawHovered]);
 
   /** Stable identifier of currently selected feature. */
   const selectedFeatureId = useMemo(() => {
     if (!rawSelected) return null;
     return (
       rawSelected.id ||
+      rawSelected.stableId ||
       rawSelected.properties?.tile_id ||
       rawSelected.properties?.feature_id ||
       null

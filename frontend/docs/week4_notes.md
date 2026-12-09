@@ -137,5 +137,18 @@
   - Updated `frontend/docs/final_integration_checklist.md` and `frontend/README.md` for Week 4 final delivery.
 
 #### 2. Verification & Live Handoff Status
-- **Local Verification:** Pending execution in user terminal (`cd frontend && npm test && npm run lint && npm run build`).
-- **Live Backend / ML / GIS Sign-Off:** Pending live execution against `http://localhost:8000` once Kanishka, Harsh, and Khushi run final backend/model integration.
+- **Local Verification:** On `4e28fdc8`: `oxlint` (0 warnings, 0 errors across 35 files), `vite build` (`1.38s` with clean split chunks), and `npm test` (120/121 before `USE_MOCK` assertion fix in `63d78714`; final re-run pending after audit fixes).
+- **Commits:** `docs(frontend): complete Week 4 handoff, code splitting, and E2E tests` (`4e28fdc8`), `test(frontend): align Week 4 integration smoke-check assertion with USE_MOCK` (`63d78714`).
+
+---
+
+## Final Frontend Audit & Polish — Wednesday, 9 December 2026
+
+### Focus: End-to-End Frontend Audit & Remaining UI/Hook Polish
+- **Document Title (`frontend/index.html`):** Updated default `<title>frontend</title>` to `TerraSpectra — Hyperspectral Crop Stress Intelligence`.
+- **Encoding & Copy Fix (`frontend/src/App.jsx`):** Fixed `Ã—` mojibake to `×` in video resolution labels and upscaling alerts.
+- **Selection & Details Resilience (`frontend/src/hooks/useSelectedFeature.js`, `frontend/src/map/MapView.jsx`, `frontend/src/components/DetailsPanel.jsx`, `frontend/src/App.css`):**
+  - Avoided redundant re-adaptation in `useSelectedFeature()` when a feature is already normalized, and checked `stableId` cleanly.
+  - Guarded `MapView.jsx` against stale cross-scene selection (`activeSelectedFeature`) when switching datasets or resetting analysis while keeping `isSelectedHidden` active for map filter changes.
+  - Added full-row grid span (`.metric-box-full`) for the optional `ViT Spatial Attention` card in `DetailsPanel.jsx`.
+- **Live Integration Status:** Codebase is ready for live cross-team sign-off (`http://localhost:8000` in `frontend/.env`, checkboxes tracked in `frontend/docs/final_integration_checklist.md`).
