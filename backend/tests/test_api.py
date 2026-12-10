@@ -40,15 +40,23 @@ def test_health_endpoint():
     assert response.json()["status"] == "healthy"
 
 
+
 def test_system_status_endpoint():
     response = client.get("/api/v1/status")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "operational",
-        "service": "TerraSpectra API",
-        "version": "v1",
-    }
+
+    data = response.json()
+
+    assert data["status"] == "operational"
+    assert data["service"] == "TerraSpectra API"
+    assert data["version"] == "v1"
+
+    assert data["inference"]["mode"] == "mock"
+    assert data["inference"]["mock_available"] is True
+    assert data["inference"]["model_ready"] is False
+    assert data["inference"]["real_inference_available"] is False
+
 
 
 def test_not_found_error():
