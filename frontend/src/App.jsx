@@ -1161,6 +1161,13 @@ function App() {
           <div className="about-topbar-actions">
             <button
               type="button"
+              className="about-outline-btn"
+              onClick={() => setActivePage("Map View")}
+            >
+              Open Workspace
+            </button>
+            <button
+              type="button"
               className="about-primary-btn"
               onClick={() => openCamera("photo")}
             >
@@ -1778,6 +1785,13 @@ function App() {
           </Suspense>
 
           <div className="upload-footer-actions">
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => setActivePage("Map View")}
+            >
+              Open Full Prediction Dashboard <ArrowRight size={16} />
+            </button>
             <button
               type="button"
               className="feature-next-btn"
