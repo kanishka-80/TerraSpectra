@@ -4,3 +4,15 @@ __pycache__/
 venv/
 .pytest_cache/
 dataset-audit.json
+
+# Local dataset downloads and incomplete archives
+data/external/**/downloads/
+
+# Local repair and backup folders
+week2_backup_*/
+week2_repair_backup/
+
+# Temporary test logs and download preflight script
+day5_full_test_log.txt
+day5_test_log.txt
+run_technical_completion.sh
