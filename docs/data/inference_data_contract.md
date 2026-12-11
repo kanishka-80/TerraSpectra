@@ -71,3 +71,23 @@ the model input requirements and Kanishka confirms the API contract.
 **Next action:** Obtain both confirmations, resolve any training versus
 inference preprocessing differences, then publish an approved,
 versioned configuration.
+
+## 8. Persistence implementation update — 10 December 2026
+
+PCA and SpectralNormalizer persistence have now been implemented
+using NumPy NPZ files.
+
+The inference function supports an optional saved PCA artifact
+through its pca_path argument. When pca_path is provided, inference
+loads the saved PCA parameters and applies the fitted transform.
+It does not fit PCA on incoming inference data.
+
+Important integration condition:
+- The caller must explicitly provide the saved PCA artifact path.
+- Omitting pca_path means inference applies saved StandardNormalizer
+  parameters only.
+- The preprocessing configuration currently enables PCA, so the
+  production caller must resolve and pass the correct saved artifact.
+- Harsh must confirm whether PCA is required by the selected model.
+
+This code capability does not constitute model-owner approval.

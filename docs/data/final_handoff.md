@@ -129,3 +129,14 @@ without suitable real data and evaluation evidence.
 This document is a technical handoff of the current implementation
 and known blockers. Harsh and Kanishka must review and confirm
 their respective contracts before final model/API integration.
+
+## 11. Latest software verification — 10 December 2026
+
+The local full test suite reported:
+- 139 passed
+- 1 skipped
+- 4 subtests passed
+
+The skipped test is the expected missing-PyTorch error-path test
+when PyTorch is installed. This result verifies software tests,
+not real-scene scientific accuracy.
