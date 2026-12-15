@@ -51,13 +51,14 @@ def test_prediction_response_contract():
     data = result["data"]
 
     assert set(data.keys()) == {
-        "job_id",
-        "prediction_type",
-        "is_mock",
-        "message",
-        "input_summary",
-        "inference_status",
-    }
+      "job_id",
+      "prediction_type",
+      "is_mock",
+      "message",
+      "input_summary",
+      "inference_status",
+      "request_context",
+   }
 
     assert data["prediction_type"] == "MOCK_ONLY"
     assert data["is_mock"] is True
@@ -66,6 +67,16 @@ def test_prediction_response_contract():
 
     # Verify submitted inputs are preserved
     assert data["input_summary"] == payload
+
+    context = data["request_context"]
+
+    assert context["dataset_id"] == payload["dataset_id"]
+    assert context["sensor_name"] == payload["sensor_name"]
+    assert context["bounding_box"] == payload["bounding_box"]
+    assert context["include_uncertainty"] is True
+    assert context["crs"] == "EPSG:4326"
+    assert context["scene_id"] is None
+    assert context["tile_id"] is None
 
 
 def test_prediction_validation_error_contract():

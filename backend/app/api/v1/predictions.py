@@ -1,12 +1,14 @@
-﻿from datetime import datetime, timezone
+﻿
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from backend.app.schemas.analysis import (
     AnalysisRequestSchema,
     StandardResponseEnvelope,
 )
 from backend.app.services.inference_service import (
+    InferenceError,
     InferenceService,
     inference_service,
 )
@@ -33,7 +35,13 @@ def create_prediction(
     request: AnalysisRequestSchema,
     service: InferenceService = Depends(get_inference_service),
 ):
-    prediction_result = service.predict(request)
+    try:
+        prediction_result = service.predict(request)
+    except InferenceError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Inference service is temporarily unavailable.",
+        ) from exc
 
     return StandardResponseEnvelope(
         status="success",

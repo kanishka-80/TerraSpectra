@@ -123,3 +123,68 @@ Week 2 integration preparation will be considered complete when:
 8. API examples and handoff documentation are updated.
 
 **Current Overall Status:** Existing FastAPI backend and mock prediction workflow are available. Real ML integration remains dependent on confirmation from the ML and data teams.
+
+
+---
+
+## Day 5 — Geospatial Integration Open Questions
+
+### Frontend Dependencies
+
+Owner: Ritvik
+
+- [ ] Confirm final /api/v1/analyze endpoint contract.
+- [ ] Confirm compatibility with strict request validation.
+- [ ] Confirm request_context response field.
+- [ ] Confirm whether 50 tiles is the default, maximum,
+      or both.
+- [ ] Confirm GeoJSON point feature representation.
+
+### ML Model Dependencies
+
+Owner: Harsh
+
+- [ ] Confirm final per-patch metadata contract.
+- [ ] Clarify whether center_coords uses native raster
+      coordinates or WGS84 coordinates.
+- [ ] Confirm final wavelength and input depth requirements.
+- [ ] Confirm class labels and class mapping.
+- [ ] Provide trained checkpoint availability.
+- [ ] Confirm safe total patch processing limits.
+
+### Data Pipeline Dependencies
+
+Owner: Khushi
+
+- [ ] Finalize scene, tile and patch ID conventions.
+- [ ] Confirm dataset and tile storage reference format.
+- [ ] Confirm source CRS preservation.
+- [ ] Confirm affine transformation representation.
+- [ ] Confirm raster row and column conventions.
+- [ ] Provide verified WGS84 patch center coordinates.
+- [ ] Confirm tile dimensions and patch generation limits.
+- [ ] Provide representative processed dataset metadata.
+
+### Backend Follow-up
+
+Owner: Kanishka
+
+- [x] Implement geospatial metadata schema.
+- [x] Implement requested tile count validation.
+- [x] Implement request context service.
+- [x] Preserve request context in inference responses.
+- [x] Reject unsupported inline raster fields.
+- [x] Add automated geospatial tests.
+- [ ] Enforce HTTP request body size limits.
+- [ ] Integrate actual dataset and tile retrieval.
+- [ ] Enforce physical tile and total patch limits.
+- [ ] Integrate real per-patch metadata.
+- [ ] Implement finalized frontend analysis endpoint.
+- [ ] Review TestClient dependency deprecation warning.
+
+### Verification Status
+
+110 backend tests passed with zero failures.
+
+Real model readiness and real data integration have not
+been established.
