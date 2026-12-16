@@ -3,17 +3,23 @@ source:
   path: null
   license: CC0-1.0
   acquisition_date: null
+  ground_truth_path: null
 
 study_area:
-  description: To be confirmed
+  description: To be confirmed from verified georeferenced source data
   subset_window: null
 
 bands:
   indices: null
   wavelengths_nm: null
+  min_spectral_bands: 8
+  selected_bands_count: null
+  wavelength_range_nm: null
+  bad_band_windows_nm: null
+  wavelength_metadata_status: pending_source_verification
 
 patch:
-  size: 16
+  size: 9
   stride: 8
   edge_policy: exclude
   max_invalid_fraction: 0.20
@@ -22,8 +28,34 @@ raster:
   nodata_policy: mask
   output_dir: data/processed/week2
 
+normalization:
+  method: per_band_standardization
+  fit_on: train_only
+  save_parameters: true
+  reuse_training_statistics_for: [validation, test, inference]
+
+labels:
+  mapping:
+    healthy: 0
+    stressed: 1
+    nodata: -1
+  ground_truth_mapping_verified: false
+  semantics: crop_stress_screening
+  verification_status: pending_source_annotation_review
+
+spatial_split:
+  method: spatial_group_split
+  group_key: scene_id_or_spatial_block_id
+  seed: 42
+  train_fraction: 0.70
+  validation_fraction: 0.15
+  test_fraction: 0.15
+  manifest_path: data/processed/week2/spatial_split_manifest.csv
+  status: pending_real_scene_metadata
+
 contract:
   axes: NCHW
   dtype: float32
-  label_semantics: UNCONFIRMED
+  min_spectral_depth: 8
+  label_semantics: "0=healthy, 1=stressed; source mapping pending verification"
   confirmed_by_harsh: false

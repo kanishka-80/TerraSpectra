@@ -1,7 +1,7 @@
 import numpy as np
 
 
-def extract_patches(image, patch_size=16, stride=8, return_locations=False):
+def extract_patches(image, patch_size=9, stride=8, return_locations=False):
     """Extract band-first image patches in NCHW batch layout."""
 
     image = np.asarray(image)
@@ -64,7 +64,7 @@ def extract_patches(image, patch_size=16, stride=8, return_locations=False):
 
 def extract_patches_with_metadata(
     image,
-    patch_size=16,
+    patch_size=9,
     stride=8,
     transform=None,
     crs=None,
