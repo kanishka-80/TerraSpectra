@@ -188,3 +188,419 @@ Owner: Kanishka
 
 Real model readiness and real data integration have not
 been established.
+
+
+---
+
+## Week 2 Day 6: Observability and Reliability Update
+
+### Completed Backend Work
+
+- Configurable structured JSON logging.
+- UTC log timestamps.
+- Application-specific logger namespace.
+- Duplicate logging handler prevention.
+- Server-generated request correlation IDs.
+- Request context propagation and restoration.
+- HTTP request lifecycle logging.
+- Inference lifecycle logging.
+- Request and job ID correlation.
+- Sanitized validation error responses.
+- HTTP 500 request ID preservation.
+- Controlled inference failure handling.
+- Automated concurrent request isolation tests.
+- Automated route and service integration tests.
+
+### Verification
+
+- Day 6 baseline: 110 passing tests.
+- Logging configuration tests added: 13.
+- Integration tests added: 17.
+- Current total: 140 passing tests.
+- Failed tests: 0.
+- Existing dependency warnings: 1.
+
+### Frontend Integration — Ritvik
+
+Pending confirmation:
+
+- Frontend consumption of X-Request-ID.
+- Cross-origin response header accessibility.
+- Handling of sanitized validation error details.
+- Error reporting using request and job identifiers.
+- Final prediction endpoint naming.
+- Final GeoJSON response mapping.
+
+### ML Integration — Harsh
+
+Pending confirmation:
+
+- Final trained checkpoint availability.
+- Verified model readiness.
+- Final prediction metadata contract.
+- Confirmed class labels.
+- Model-output validation requirements.
+- Safe handling of predictor metadata in logs.
+- Real inference execution and performance testing.
+
+### Data Pipeline Integration — Khushi
+
+Pending confirmation:
+
+- Final scene, tile and patch identifiers.
+- Storage reference resolution.
+- Source CRS and coordinate transformations.
+- Raster retrieval and patch-provider integration.
+- Actual tile and patch resource enforcement.
+
+### Backend Follow-up — Kanishka
+
+- Verify CORS response header exposure.
+- Generalize route-template identification as needed.
+- Review logging stream lifecycle under pytest.
+- Review external server log sanitization.
+- Confirm production logging and retention requirements.
+- Implement HTTP request body-size protection.
+- Enforce actual raster and patch processing limits.
+- Integrate and validate the real predictor.
+
+### Current Readiness
+
+Backend mock inference and application observability
+are verified through the local automated test suite.
+
+Real model inference and production readiness
+remain unverified.
+
+
+
+---
+
+## Week 2 Day 7 - Final Open Questions and Integration Status
+
+### 1. Milestone Information
+
+- Project: TerraSpectra
+- Team: Team Strangers
+- Owner: Kanishka - Backend Engineering
+- Milestone: Week 2 Day 7
+- Verified implementation commit: 1b30f32
+- Backend implementation status: Completed within Week 2 scope
+- Backend inference mode: Mock only
+- Cross-team contract approval: Pending
+- Real inference integration: Pending
+- Production readiness: Not established
+
+This section records the latest Week 2 implementation
+status and supersedes earlier milestone-specific
+progress descriptions where they differ.
+
+Historical questions and decisions are preserved
+for traceability.
+
+---
+
+### 2. Final Week 2 Backend Progress
+
+| Day | Implementation Objective | Final Status |
+|---|---|---|
+| Day 1 | API and integration contract review | Completed |
+| Day 2 | Inference service separation | Completed |
+| Day 3 | Model adapter and readiness foundation | Completed |
+| Day 4 | Request and response validation | Completed |
+| Day 5 | Geospatial context and requested tile limits | Completed |
+| Day 6 | Structured logging and request correlation | Completed |
+| Day 7 | Final verification and handoff | Documentation finalization |
+
+Completion refers to the approved backend implementation
+scope and does not imply successful real ML integration.
+
+---
+
+### 3. Resolved Backend Questions
+
+| ID | Question | Resolution | Status |
+|---|---|---|---|
+| RES-01 | Backend framework | FastAPI with Python | Resolved |
+| RES-02 | Request validation | Pydantic schemas | Resolved |
+| RES-03 | Inference service separation | Replaceable predictor interface | Resolved |
+| RES-04 | Mock execution identification | MOCK_ONLY and is_mock=true | Resolved |
+| RES-05 | Model readiness foundation | Separate ModelAdapter readiness checks | Resolved |
+| RES-06 | Request coordinate system | EPSG:4326 | Implemented |
+| RES-07 | Bounding box ordering | min_lon, min_lat, max_lon, max_lat | Implemented |
+| RES-08 | Geospatial context preservation | request_context field | Implemented |
+| RES-09 | Requested tile count validation | Configurable default and maximum | Implemented |
+| RES-10 | Application logging | Structured JSON logs | Implemented |
+| RES-11 | Request correlation | Server-generated UUID | Implemented |
+| RES-12 | Validation error protection | Sanitized error details | Implemented |
+| RES-13 | Controlled inference failures | HTTP 503 | Implemented |
+| RES-14 | Unexpected server failures | Generic HTTP 500 | Implemented |
+| RES-15 | Backend regression verification | 140 passing tests | Verified |
+
+These resolutions describe the current backend
+implementation.
+
+Cross-team acceptance of provisional API and
+geospatial conventions remains pending.
+
+---
+
+### 4. Pending Frontend Integration Questions
+
+Owner: Ritvik and Kanishka
+
+| ID | Open Question | Current Finding | Status |
+|---|---|---|---|
+| FE-Q01 | Final prediction endpoint | /predictions versus /analyze | Pending |
+| FE-Q02 | Final system status endpoint | /status versus /system/status | Pending |
+| FE-Q03 | Readiness response structure | Nested versus top-level fields | Pending |
+| FE-Q04 | Synchronous or asynchronous execution | Backend currently synchronous | Pending |
+| FE-Q05 | Job status polling | Not implemented | Pending |
+| FE-Q06 | Mock response identification | Backend and frontend fields differ | Pending |
+| FE-Q07 | Error response field | code versus error_code | Pending |
+| FE-Q08 | Prediction feature mapping | GeoJSON transformation required | Pending |
+| FE-Q09 | Browser CORS policy | Not configured | Pending |
+| FE-Q10 | Request ID header exposure | Requires CORS configuration | Pending |
+| FE-Q11 | Score and confidence presentation | Final semantics require approval | Pending |
+| FE-Q12 | Uncertainty visualization | Entropy semantics require agreement | Pending |
+| FE-Q13 | Raster and summary artifacts | Generation not implemented | Pending |
+| FE-Q14 | Live browser integration | Not verified | Pending |
+
+The frontend and backend teams must agree on a
+single versioned API contract before live integration.
+
+The current frontend contract is not fully compatible
+with the implemented backend API.
+
+---
+
+### 5. Pending ML Integration Questions
+
+Owner: Harsh and Kanishka
+
+| ID | Open Question | Current Finding | Status |
+|---|---|---|---|
+| ML-Q01 | Final model architecture | Provisional 3D-CNN baseline | Pending |
+| ML-Q02 | Trained checkpoint | Unavailable | Blocked |
+| ML-Q03 | Final spatial patch dimensions | Provisional 9x9 | Pending joint approval |
+| ML-Q04 | Final spectral depth | Minimum 8, benchmark 64 | Pending |
+| ML-Q05 | Exact wavelength ordering | Final dataset mapping unavailable | Pending |
+| ML-Q06 | Tensor adaptation | NCHW to NCDHW | Partial |
+| ML-Q07 | Normalization requirements | Training-split per-band standardization | Pending joint approval |
+| ML-Q08 | PCA compatibility | Not finalized | Pending |
+| ML-Q09 | Final class labels | Healthy and stressed are provisional | Pending |
+| ML-Q10 | Predictor initialization | ML startup interface available | Integration pending |
+| ML-Q11 | Complete request field propagation | Four backend fields not forwarded | Pending |
+| ML-Q12 | Prediction output validation | Not integrated into backend | Pending |
+| ML-Q13 | Per-patch metadata alignment | Requires validation | Pending |
+| ML-Q14 | Confidence and uncertainty semantics | Requires final API mapping | Pending |
+| ML-Q15 | ML exception mapping | Not implemented | Pending |
+| ML-Q16 | Total patch processing limits | Not finalized | Pending |
+| ML-Q17 | Active predictor readiness | Backend remains mock-only | Pending |
+
+The backend must not report trained-model readiness
+based only on successful execution of an untrained
+model or an is_mock value of false.
+
+---
+
+### 6. Pending Data Engineering Questions
+
+Owner: Khushi and Kanishka
+
+| ID | Open Question | Current Finding | Status |
+|---|---|---|---|
+| DATA-Q01 | Verified dataset archive | Not downloaded | Blocked |
+| DATA-Q02 | Real hyperspectral raster inspection | Not completed | Blocked |
+| DATA-Q03 | Final spectral wavelength mapping | Unavailable | Blocked |
+| DATA-Q04 | Spatial patch dimensions | Configured 16x16 versus ML 9x9 | Mismatch |
+| DATA-Q05 | Patch stride | Configured 8 | Pending approval |
+| DATA-Q06 | PCA preprocessing | Enabled with 10 components | Pending agreement |
+| DATA-Q07 | Normalization artifact compatibility | Persistence implemented | Partial |
+| DATA-Q08 | Dataset storage references | Final format pending | Pending |
+| DATA-Q09 | Scene identifier convention | Not finalized | Pending |
+| DATA-Q10 | Tile identifier convention | Not finalized | Pending |
+| DATA-Q11 | Patch identifier convention | Not finalized | Pending |
+| DATA-Q12 | Source CRS and affine metadata | Real raster validation pending | Pending |
+| DATA-Q13 | Verified WGS84 center coordinates | Not established | Pending |
+| DATA-Q14 | Request-to-patch provider | Not integrated | Pending |
+| DATA-Q15 | Actual tile retrieval limits | Not enforced | Pending |
+| DATA-Q16 | Total patch count enforcement | Not implemented | Pending |
+| DATA-Q17 | Confirmed dataset label semantics | UNCONFIRMED | Blocked |
+| DATA-Q18 | NoData handling compatibility | Requires joint verification | Pending |
+
+The reviewed data pipeline contains preprocessing
+and metadata-preserving batch preparation foundations.
+
+These foundations have not yet been connected to
+the active backend inference service.
+
+---
+
+### 7. Critical ML and Data Compatibility Decisions
+
+The following decisions require joint approval from
+Harsh and Khushi.
+
+| Parameter | ML Requirement | Data Configuration | Status |
+|---|---|---|---|
+| Data type | float32 | float32 | Aligned |
+| Initial tensor layout | NCHW | NCHW | Aligned |
+| Spatial patch size | 9x9 | 16x16 | Mismatch |
+| Spectral depth | Minimum 8, benchmark 64 | Final depth unconfirmed | Pending |
+| PCA | Model-specific approval required | 10 components | Pending |
+| Normalization | Training-split per-band standardization | Standard normalization, train only | Partial |
+| Class semantics | Provisional healthy/stressed | UNCONFIRMED | Blocked |
+
+The backend must not independently resize patches,
+change spectral depth or alter preprocessing parameters
+to bypass these compatibility differences.
+
+PCA components must not be treated as original
+spectral wavelength bands.
+
+Salinity-stress treatment labels must not be
+represented as confirmed crop disease labels.
+
+---
+
+### 8. Pending Backend Implementation Questions
+
+Owner: Kanishka
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| BE-Q01 | Final API endpoint alignment | High | Pending |
+| BE-Q02 | Real predictor integration | High | Pending |
+| BE-Q03 | Bounded patch provider integration | High | Pending |
+| BE-Q04 | Active predictor readiness validation | High | Pending |
+| BE-Q05 | Real model output schema | High | Pending |
+| BE-Q06 | Verified GeoJSON feature generation | High | Pending |
+| BE-Q07 | Actual tile and patch enforcement | High | Pending |
+| BE-Q08 | HTTP request body-size protection | High | Pending |
+| BE-Q09 | Browser CORS configuration | High | Pending |
+| BE-Q10 | X-Request-ID header exposure | High | Pending |
+| BE-Q11 | Unified integration testing | High | Pending |
+| BE-Q12 | Asynchronous job lifecycle | Conditional | Pending decision |
+| BE-Q13 | ML exception translation | Medium | Pending |
+| BE-Q14 | OpenAPI error schema alignment | Medium | Pending |
+| BE-Q15 | Logging context value sanitization | Medium | Pending |
+| BE-Q16 | External server log verification | Medium | Pending |
+| BE-Q17 | Route-template logging improvements | Medium | Pending |
+| BE-Q18 | Manual live-server log inspection | Medium | Pending |
+| BE-Q19 | Logging handler stream lifecycle | Low | Pending |
+| BE-Q20 | Starlette TestClient deprecation | Low | Pending |
+| BE-Q21 | Production security and deployment audit | High | Pending |
+
+The priorities above are proposed engineering
+recommendations and remain subject to team approval.
+
+---
+
+### 9. Final Backend Verification Results
+
+| Verification | Result |
+|---|---|
+| Repository baseline | Clean before documentation changes |
+| Backend implementation commit | 1b30f32 |
+| Python version | 3.12.10 |
+| Dependency consistency | No broken requirements found |
+| Python compilation | Passed |
+| Automated tests collected | 140 |
+| Automated tests passed | 140 |
+| Automated tests failed | 0 |
+| Dependency warnings | 1 |
+| Local HTTP verification stages | 6 passed |
+| Unique HTTP request IDs | 5 |
+| Unique prediction job IDs | 2 |
+| Mock inference | Verified |
+| Real inference | Not established |
+| Live frontend browser integration | Pending |
+| Manual live-server log inspection | Pending |
+
+The verification results apply to the reviewed
+backend implementation baseline.
+
+Final regression verification after documentation
+changes remains part of the Day 7 completion process.
+
+---
+
+### 10. Proposed Integration Acceptance Criteria
+
+Real inference integration should not be marked
+complete until the following conditions are satisfied.
+
+- [ ] Final frontend and backend API contract approved.
+- [ ] Verified hyperspectral dataset available.
+- [ ] Actual raster samples inspected.
+- [ ] Exact spectral wavelength mapping confirmed.
+- [ ] ML and data patch dimensions aligned.
+- [ ] Normalization and PCA compatibility confirmed.
+- [ ] Class labels and ordering approved.
+- [ ] Trained checkpoint available and verified.
+- [ ] Bounded patch provider implemented.
+- [ ] Real predictor connected to InferenceService.
+- [ ] Model readiness and active predictor verified.
+- [ ] Real prediction output validation implemented.
+- [ ] Per-patch metadata alignment verified.
+- [ ] Geospatial coordinate transformation verified.
+- [ ] Actual processing resource limits enforced.
+- [ ] Mock and real prediction provenance preserved.
+- [ ] Frontend error and status contracts aligned.
+- [ ] Browser CORS and request correlation verified.
+- [ ] Unified backend, frontend, ML and data tests passed.
+- [ ] Real-data end-to-end inference verified.
+
+These acceptance criteria are proposed and must be
+reviewed against the approved project roadmap.
+
+---
+
+### 11. Final Week 2 Documentation References
+
+The following documents provide the latest Week 2
+implementation and integration assessment:
+
+- [Week 2 Final Handoff](week2_final_handoff.md)
+- [Cross-Team Compatibility Matrix](cross_team_compatibility.md)
+- [Backend Readiness Audit](backend_readiness_audit.md)
+- [Inference Contract](inference_contract.md)
+- [Geospatial Contract](geospatial_contract.md)
+- [Logging Contract](logging_contract.md)
+- [API Examples](api_examples.md)
+
+The cross-team compatibility matrix contains detailed
+integration findings and proposed field mappings.
+
+The backend readiness audit contains verification
+results and outstanding reliability limitations.
+
+---
+
+### 12. Final Open Questions Statement
+
+The Week 2 backend implementation establishes a
+verified foundation for mock inference, request
+validation, geospatial context preservation,
+structured logging and request correlation.
+
+The current backend does not execute a trained
+hyperspectral model.
+
+Real inference remains dependent on verified data,
+compatible preprocessing, approved model contracts,
+trained checkpoint availability and cross-team
+integration.
+
+Unresolved questions must remain open until the
+responsible team members provide confirmation
+and the corresponding implementation is verified.
+
+No fabricated dataset information, spectral
+parameters, model outputs, spatial predictions
+or pesticide recommendations should be introduced
+to bypass unresolved integration requirements.
+
+Final contract approval, real-data integration
+and production readiness remain pending.
