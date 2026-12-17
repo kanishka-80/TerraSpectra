@@ -443,3 +443,55 @@ remain separate integration responsibilities.
 For the complete logging contract, see:
 
 [Logging Contract](logging_contract.md)
+
+
+## Week 3 Day 2: Model Lifecycle and Readiness Update
+
+The backend now supports explicit mock and model inference modes
+through the INFERENCE_MODE configuration variable.
+
+The FastAPI application lifespan owns model initialization
+and shutdown operations.
+
+Model loading is skipped in mock mode.
+
+In model mode, the adapter attempts initialization using the
+configured artifact path and loader interface.
+
+Missing artifacts, unavailable loaders, initialization
+exceptions, and invalid loader results are handled without
+terminating the application.
+
+The system status endpoint now reports:
+
+- startup_completed
+- inference.mode
+- inference.mock_available
+- inference.model_ready
+- inference.real_inference_available
+- inference.initialization_state
+
+Model readiness and real inference availability are separate.
+
+A successfully initialized synthetic model does not enable
+real inference.
+
+The prediction endpoint continues to support explicitly
+identified mock responses in mock mode.
+
+Model mode returns HTTP 503 until the real inference pipeline
+is connected and verified.
+
+Silent fallback from model mode to mock predictions is
+intentionally prevented.
+
+The Day 2 verification run recorded 166 passing backend tests,
+including 26 new lifecycle tests.
+
+Actual trained checkpoint loading, preprocessing integration,
+real prediction execution, and frontend compatibility remain
+pending.
+
+See [Model Lifecycle](model_lifecycle.md) for configuration,
+runtime states, API examples, verification results, and
+operational limitations.

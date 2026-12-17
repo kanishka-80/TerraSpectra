@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     API_PREFIX: str = "/api/v1"
 
+    # Inference Mode Configuration
+    INFERENCE_MODE: Literal["mock", "model"] = "mock"
+
     # ML Model Configuration
     MODEL_ARTIFACT_PATH: Optional[str] = None
     MODEL_DEVICE: str = "cpu"
