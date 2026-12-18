@@ -1,41 +1,80 @@
 ﻿from time import perf_counter
-from typing import Callable
+from typing import Literal
 
 from backend.app.core.logging_config import get_logger
 from backend.app.schemas.analysis import AnalysisRequestSchema
+from backend.app.services.inference_exceptions import (
+    InferenceError,
+    PredictionOutputError,
+)
 from backend.app.services.mock_inference import generate_mock_prediction
+from backend.app.services.output_validator import (
+    validate_prediction_output,
+)
+from backend.app.services.predictor_protocol import ModelPredictor
 from backend.app.services.request_context import build_request_context
 
 
 logger = get_logger("inference")
 
-
-class InferenceError(Exception):
-    """Raised when the inference service cannot complete a prediction."""
+InferenceMode = Literal["mock", "model"]
 
 
 class InferenceService:
     """
-    Coordinates prediction execution through a replaceable inference adapter.
+    Coordinate prediction execution through an explicitly
+    configured inference mode and replaceable predictor.
 
-    The default adapter is mock-only. No real ML model is executed.
+    Model mode requires an explicitly supplied predictor
+    and never falls back automatically to mock inference.
     """
 
     def __init__(
         self,
-        predictor: Callable[
-            [AnalysisRequestSchema], dict
-        ] = generate_mock_prediction,
+        predictor: ModelPredictor | None = None,
+        *,
+        mode: InferenceMode = "mock",
+        validate_output: bool = False,
     ):
-        self.predictor = predictor
+        if mode not in ("mock", "model"):
+            raise ValueError(
+                "Unsupported inference mode."
+            )
+
+        if predictor is not None and not callable(predictor):
+            raise TypeError(
+                "Predictor must be callable."
+            )
+
+        if mode == "model" and predictor is None:
+            raise InferenceError(
+                "Model mode requires a configured predictor."
+            )
+
+        if (
+            mode == "model"
+            and predictor is generate_mock_prediction
+        ):
+            raise InferenceError(
+                "Mock predictor cannot be used in model mode."
+            )
+
+        self.mode = mode
+        self.validate_output = validate_output
+
+        self.predictor = (
+            predictor
+            if predictor is not None
+            else generate_mock_prediction
+        )
 
     def predict(
         self,
         request: AnalysisRequestSchema,
     ) -> dict:
         """
-        Execute the configured predictor, preserve geospatial
-        request context and record inference lifecycle events.
+        Execute the configured predictor, validate output,
+        preserve request context and record lifecycle events.
         """
 
         start_time = perf_counter()
@@ -52,10 +91,32 @@ class InferenceService:
 
             result = self.predictor(request)
 
+            if not isinstance(result, dict):
+                raise PredictionOutputError(
+                    "Predictor returned an invalid result."
+                )
+
             response = {
                 **result,
                 "request_context": request_context,
             }
+
+            if self.validate_output:
+                try:
+                    validate_prediction_output(
+                        response,
+                        self.mode,
+                    )
+
+                except (
+                    ValueError,
+                    TypeError,
+                    OverflowError,
+                    RecursionError,
+                ) as exc:
+                    raise PredictionOutputError(
+                        "Prediction output validation failed."
+                    ) from exc
 
         except Exception as exc:
             logger.error(
@@ -97,4 +158,6 @@ class InferenceService:
         return response
 
 
-inference_service = InferenceService()
+inference_service = InferenceService(
+    validate_output=True,
+)

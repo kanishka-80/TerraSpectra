@@ -1,5 +1,8 @@
 ﻿import pytest
 
+from backend.app.services.inference_exceptions import (
+    ModelUnavailableError,
+)
 from backend.app.services.model_adapter import ModelAdapter
 
 
@@ -43,5 +46,5 @@ def test_model_is_ready_only_when_initialized_and_loaded():
 def test_prediction_fails_when_model_is_not_ready():
     adapter = ModelAdapter()
 
-    with pytest.raises(RuntimeError, match="Model is not ready"):
+    with pytest.raises(ModelUnavailableError, match="Model is not ready"):
         adapter.predict(model_input=None)

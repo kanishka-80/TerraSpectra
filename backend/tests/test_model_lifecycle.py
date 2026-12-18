@@ -2,6 +2,9 @@ from pathlib import Path
 
 import pytest
 
+from backend.app.services.inference_exceptions import (
+    ModelUnavailableError,
+)
 from backend.app.services.model_adapter import ModelAdapter
 
 
@@ -216,9 +219,13 @@ def test_initialized_model_does_not_enable_real_prediction(
 
     assert adapter.initialize() is True
 
+    assert adapter.is_ready() is True
+
+    assert adapter.can_predict() is False
+
     with pytest.raises(
-        NotImplementedError,
-        match="pending ML team confirmation",
+        ModelUnavailableError,
+        match="Model prediction executor is unavailable",
     ):
         adapter.predict(model_input=None)
 

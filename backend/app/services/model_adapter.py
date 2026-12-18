@@ -3,6 +3,14 @@ from typing import Any, Callable, Literal
 
 from backend.app.core.config import settings
 from backend.app.core.logging_config import get_logger
+from backend.app.schemas.analysis import AnalysisRequestSchema
+from backend.app.services.exception_translation import (
+    execute_model_prediction,
+)
+from backend.app.services.inference_exceptions import (
+    ModelUnavailableError,
+    PredictionOutputError,
+)
 
 
 logger = get_logger("model_adapter")
@@ -21,14 +29,19 @@ InitializationState = Literal[
 
 ModelLoader = Callable[[Path, str], Any]
 
+ModelExecutor = Callable[
+    [Any, AnalysisRequestSchema],
+    dict[str, Any],
+]
+
 
 class ModelAdapter:
     """
-    Manages model initialization and resource lifecycle.
+    Manage model initialization, prediction execution,
+    exception translation, readiness and shutdown.
 
-    Model loading is dependency-injected so that the backend
-    does not depend directly on an unconfirmed ML framework
-    or checkpoint format.
+    Successful initialization does not establish
+    production inference readiness.
     """
 
     def __init__(
@@ -36,10 +49,42 @@ class ModelAdapter:
         artifact_path: str | None = settings.MODEL_ARTIFACT_PATH,
         device: str = settings.MODEL_DEVICE,
         loader: ModelLoader | None = None,
+        executor: ModelExecutor | None = None,
+        expected_execution_errors: tuple[
+            type[Exception], ...
+        ] = (),
     ):
+        if executor is not None and not callable(executor):
+            raise TypeError(
+                "Model executor must be callable."
+            )
+
+        if not isinstance(
+            expected_execution_errors,
+            tuple,
+        ):
+            raise TypeError(
+                "Expected execution errors must be a tuple."
+            )
+
+        for error_type in expected_execution_errors:
+            if (
+                not isinstance(error_type, type)
+                or not issubclass(error_type, Exception)
+                or error_type is Exception
+            ):
+                raise TypeError(
+                    "Invalid expected execution exception."
+                )
+
         self.artifact_path = artifact_path
         self.device = device
         self.loader = loader
+        self.executor = executor
+
+        self.expected_execution_errors = (
+            expected_execution_errors
+        )
 
         self.model: Any = None
         self.is_initialized = False
@@ -51,9 +96,6 @@ class ModelAdapter:
     def initialize(self) -> bool:
         """
         Initialize the configured model once.
-
-        Return False when initialization cannot be completed.
-        Never report readiness based only on file existence.
         """
 
         if self.is_ready():
@@ -65,7 +107,9 @@ class ModelAdapter:
 
         logger.info(
             "Model initialization started",
-            extra={"event": "model_initialization_started"},
+            extra={
+                "event": "model_initialization_started",
+            },
         )
 
         try:
@@ -147,9 +191,7 @@ class ModelAdapter:
 
     def is_ready(self) -> bool:
         """
-        Return whether the model object is initialized.
-
-        This does not guarantee end-to-end inference readiness.
+        Return whether a model object is initialized.
         """
 
         return (
@@ -157,24 +199,63 @@ class ModelAdapter:
             and self.model is not None
         )
 
-    def predict(self, model_input: Any) -> Any:
+    def can_predict(self) -> bool:
         """
-        Execute prediction through the future approved
-        model inference interface.
+        Return whether the initialized adapter has
+        a configured prediction executor.
+        """
+
+        return (
+            self.is_ready()
+            and callable(self.executor)
+        )
+
+    def predict(
+        self,
+        model_input: AnalysisRequestSchema,
+    ) -> dict[str, Any]:
+        """
+        Execute prediction through the configured
+        executor and controlled exception boundary.
+
+        No automatic mock fallback is permitted.
         """
 
         if not self.is_ready():
-            raise RuntimeError(
+            raise ModelUnavailableError(
                 "Model is not ready. Real inference cannot be executed."
             )
 
-        raise NotImplementedError(
-            "Model prediction interface is pending ML team confirmation."
+        if self.executor is None:
+            raise ModelUnavailableError(
+                "Model prediction executor is unavailable."
+            )
+
+        if not isinstance(
+            model_input,
+            AnalysisRequestSchema,
+        ):
+            raise TypeError(
+                "Model prediction requires a validated analysis request."
+            )
+
+        result = execute_model_prediction(
+            executor=self.executor,
+            model=self.model,
+            request=model_input,
+            expected_errors=self.expected_execution_errors,
         )
+
+        if not isinstance(result, dict):
+            raise PredictionOutputError(
+                "Model executor returned an invalid result."
+            )
+
+        return result
 
     def shutdown(self) -> None:
         """
-        Release the adapter's reference to the loaded model.
+        Release the model reference and disable readiness.
         """
 
         self.model = None
