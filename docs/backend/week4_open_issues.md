@@ -1,6 +1,11 @@
 
 # TerraSpectra Backend - Week 4 Open Issues
 
+> Sections 1-11 preserve the Day 1 issue register.
+> Section 12 records the latest Day 2 issue status.
+> Unlisted issues retain their previous status.
+
+
 ## 1. Purpose
 
 Consolidate unresolved Week 3 integration dependencies
@@ -159,3 +164,95 @@ and complete the remaining deployment requirements.
 
 No unverified artifact, real inference capability or
 production readiness claim should be introduced.
+
+## 12. Week 4 Day 2 Issue Status Update
+
+### 12.1 Locally Verified Compatibility Improvements
+
+| Issue | Current status |
+| --- | --- |
+| W4-FE-01 | Prediction route implemented and verified |
+| W4-FE-02 | System status route implemented and verified |
+| W4-FE-03 | Readiness mapping verified in mock mode |
+| W4-FE-04 | Backend mock flags and dashboard demo indicator verified |
+| W4-FE-06 | Frontend error compatibility verified |
+| W4-FE-07 | Synchronous-only behavior implemented; team approval pending |
+| W4-FE-08 | Local browser CORS verified |
+| W4-FE-09 | Request ID exposure verified |
+| W4-FE-10 | API connectivity verified; full UI acceptance pending |
+| W4-BE-02 | Registry payload limits implemented; general response protection pending |
+| W4-BE-08 | Compatibility route schemas tested; broader audit pending |
+
+### 12.2 Newly Identified Issues
+
+| ID | Issue | Priority | Proposed owner | Status |
+| --- | --- | --- | --- | --- |
+| W4-FE-12 | MapLibre worker loading failure | P1 | Frontend | Open |
+| W4-FE-13 | Demo banner provenance mismatch | P2 | Frontend | Open |
+| W4-FE-14 | Five connected-mode test failures | P1 | Frontend | Open |
+| W4-FE-15 | Legacy multipart /predict compatibility | P2 | Frontend / Backend | Open |
+| W4-BE-14 | Duplicate job ID API handling | P1 | Backend | Open |
+| W4-BE-15 | Persistent or shared job storage | P2 | Backend / Team | Deferred |
+| W4-BE-16 | Public job ownership and authorization | P1 | Backend / Team | Open |
+| W4-BE-17 | Explicit job retention failure reporting | P2 | Backend / Frontend | Open |
+
+Priorities and ownership assignments are proposed,
+not final team decisions.
+
+### 12.3 Frontend Observations
+
+Browser console reported:
+
+Error: Worker failed to load. Check that the worker URL is correct.
+
+The error originates from the frontend map rendering
+stack. Its precise root cause remains unconfirmed.
+
+Backend analysis and readiness requests returned HTTP 200
+despite the map worker errors.
+
+The dashboard displays a sample geometry banner even
+when the backend returns _isSampleFixture=false and
+an empty features array.
+
+The dashboard must distinguish backend simulated
+responses from local sample geometry fixtures.
+
+Frontend test results:
+
+- Default mock mode: 121/121 passed.
+- Connected mode: 116/121 passed.
+- Five failures involve mock-specific expectations.
+
+These results do not establish complete connected-mode
+frontend acceptance.
+
+### 12.4 Registry Limitations
+
+The registry is process-local and bounded.
+
+Retention defaults are 100 jobs, 1800 seconds,
+2 MiB per serialized job and 32 MiB total serialized
+payload.
+
+Oversized results may succeed without being retained.
+
+Duplicate job IDs are rejected by the registry, but
+the analysis endpoint currently ignores the retention
+result. A repeated ID could therefore expose an earlier
+retained response through the retrieval endpoint.
+
+Restart, expiration and eviction remove retained results.
+
+Public job retrieval has no authentication or ownership
+checks. It must not be treated as production-ready.
+
+### 12.5 External Integration Blockers
+
+Existing ML and data engineering blockers remain open.
+
+Actual trained model execution, real spatial output,
+production security and deployment remain unverified.
+
+The existing TestClient deprecation warning remains
+a non-blocking maintenance issue.

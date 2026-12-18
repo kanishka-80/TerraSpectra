@@ -1,78 +1,219 @@
-
 # TerraSpectra Backend
 
-FastAPI backend foundation for the TerraSpectra hyperspectral crop stress intelligence platform.
+FastAPI backend for the TerraSpectra hyperspectral crop
+stress intelligence platform.
+
+## Project Status
+
+- Team: Strangers
+- Backend Engineer: Kanishka Gupta
+- Development branch: Kanishka
+- Milestone: Week 4 Day 2
+- Runtime: Mock mode verified
+- Actual trained model inference: Not verified
+- Production readiness: Not established
 
 ## Prerequisites
+
 - Python 3.10 or later
 - pip
 - Git
 
+Python 3.12 is used in the verified development environment.
+
 ## Setup
 
-    python -m venv .venv
-    .venv\Scripts\Activate.ps1
-    python -m pip install -r backend/requirements.txt
+Run from the repository root:
 
-## Run Backend
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt
+```
 
-    python -m uvicorn backend.app.main:app --reload
+## Start Backend
+
+```powershell
+$env:INFERENCE_MODE = "mock"
+$env:DEBUG = "False"
+$env:CORS_ALLOWED_ORIGINS = '["http://localhost:5173","http://127.0.0.1:5173"]'
+
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+Keep the backend terminal running during API verification.
 
 API URL: http://127.0.0.1:8000
 
 ## API Documentation
+
 - Swagger UI: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
+- OpenAPI: http://127.0.0.1:8000/openapi.json
 
 ## Available Endpoints
 
 | Method | Endpoint | Purpose |
-|---|---|---|
-| GET | / | Root API information |
-| GET | /health | Health check |
-| GET | /api/v1/status | System status |
-| POST | /api/v1/predictions | Mock prediction |
+| --- | --- | --- |
+| GET | / | Application information |
+| GET | /health | Application health |
+| GET | /api/v1/status | Legacy inference readiness |
+| POST | /api/v1/predictions | Legacy synchronous prediction |
+| GET | /api/v1/system/status | Frontend-compatible readiness |
+| POST | /api/v1/analyze | Frontend-compatible synchronous analysis |
+| GET | /api/v1/jobs/{job_id} | Retrieve a retained completed analysis |
 
-## Mock Prediction Request
+The legacy API routes remain available.
 
-POST /api/v1/predictions
+## Frontend Analysis Request
 
-    {
-      "dataset_id": "demo_dataset_001",
-      "sensor_name": "Demo Sensor",
-      "bounding_box": [75.8, 22.6, 75.9, 22.7],
-      "include_uncertainty": true
-    }
+POST /api/v1/analyze
 
-Bounding box order: [min_lon, min_lat, max_lon, max_lat].
+```json
+{
+  "dataset_id": "AVIRIS_CHENNAI_RICE_01",
+  "sensor_name": "AVIRIS-NG",
+  "bounding_box": [80.2, 13.08, 80.215, 13.095],
+  "crs": "EPSG:4326",
+  "max_tiles": 50,
+  "include_uncertainty": true,
+  "async_execution": false
+}
+```
 
-The endpoint returns a simulated response. No actual ML model is executed.
+Bounding box order:
 
-See docs/backend/api_examples.md for complete examples.
+[min_lon, min_lat, max_lon, max_lat]
+
+The example identifiers do not establish verified dataset
+availability or actual geographic observations.
+
+Asynchronous execution is not supported.
+Requests containing async_execution=true return HTTP 422.
+
+## Mock Execution
+
+Mock analysis responses explicitly include:
+
+- prediction_type: MOCK_ONLY
+- is_mock: true
+- inference_status: simulated
+- _isMock: true
+- _isSampleFixture: false
+- features: []
+- metrics: null
+
+Mock responses do not represent actual crop stress,
+disease predictions or trained model execution.
+
+## Job Retrieval
+
+Successful synchronous analyses are eligible for
+temporary retention in the process-local Job Registry.
+
+GET /api/v1/jobs/{job_id}
+
+Retained completed jobs include:
+
+- job_id
+- status: completed
+- created_at
+- updated_at
+- progress: 1.0
+- result: original successful analysis response
+- error: null
+
+### Registry Defaults
+
+| Setting | Value |
+| --- | --- |
+| Maximum retained jobs | 100 |
+| Retention duration | 1800 seconds |
+| Maximum serialized job size | 2 MiB |
+| Maximum total serialized payload size | 32 MiB |
+| Eviction policy | FIFO |
+| Storage | Process-local memory |
+| Concurrency protection | RLock |
+
+The registry is cleared during application shutdown.
+Expired, evicted, oversized or unknown jobs return HTTP 404.
+
+Oversized analysis results may still return HTTP 200
+without being retained.
+
+Registry limits apply to serialized payloads and do not
+represent a complete process memory limit.
+
+## Frontend Integration
+
+For local frontend development, configure:
+
+```powershell
+$env:VITE_API_BASE_URL = "http://127.0.0.1:8000"
+
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Run the frontend command from the frontend directory.
+
+The backend supports explicit CORS origins, GET, POST,
+OPTIONS and browser exposure of X-Request-ID.
+
+CORS is not authentication or authorization.
+
+## Error Handling
+
+Frontend-compatible endpoints return sanitized errors
+containing status, message, code, error_code and a UTC
+timestamp.
+
+Validation failures additionally include sanitized details.
+
+Legacy error responses retain their existing structure.
 
 ## Run Tests
 
-    python -m pytest backend/tests -v
+```powershell
+python -m pip check
+python -m compileall -q backend/app backend/tests
+python -m pytest backend/tests -q
+```
 
-## Implementation Status
-- FastAPI application implemented.
-- Centralized exception handling configured.
-- Request and response schemas defined.
-- Bounding box validation implemented.
-- Health and system status endpoints available.
-- Mock prediction endpoint implemented.
-- API examples documented.
-- Automated backend tests implemented.
+## Week 4 Day 2 Verification
 
-## Limitations
-- Actual ML inference is not connected.
-- Raster upload and processing are not implemented.
-- Background inference jobs are not implemented.
-- Prediction classes and model output formats need ML team confirmation.
-- Geospatial raster output and storage strategy are pending.
+| Metric | Result |
+| --- | --- |
+| Previous backend baseline | 357 passing tests |
+| New frontend integration tests | 46 |
+| New Job Registry tests | 29 |
+| New job API integration tests | 24 |
+| Total passing backend tests | 456 |
+| Failed backend tests | 0 |
+| Existing warnings | 1 |
+| Regression execution time | 6.52 seconds |
+| Live backend checks | 38/38 passed |
 
-## Integration Notes
+Browser-based readiness and analysis requests returned
+HTTP 200. A frontend-generated job was successfully
+retrieved from the backend.
 
-The prediction endpoint supports frontend integration and API contract testing.
+## Known Limitations
 
-Mock responses must not be interpreted as actual crop stress or disease predictions. The ML inference interface, input contract, output structure, and geospatial processing responsibilities must be confirmed with the relevant teams.
+- Actual trained model inference remains unverified.
+- Approved model and preprocessing artifacts are pending.
+- Real request-driven raster processing remains pending.
+- Asynchronous job execution is unsupported.
+- Job storage is not persistent or shared across workers.
+- Job authentication and ownership checks are not implemented.
+- Duplicate job ID handling requires API-level hardening.
+- Legacy multipart /predict is not implemented.
+- General HTTP request and response size protection remains pending.
+- Frontend MapLibre worker loading requires investigation.
+- Production security and deployment remain unverified.
+
+## Additional Documentation
+
+- [API examples](../docs/backend/api_examples.md)
+- [Week 4 API contract](../docs/backend/week4_api_contract.md)
+- [Integration checklist](../docs/backend/week4_integration_checklist.md)
+- [Open issues](../docs/backend/week4_open_issues.md)

@@ -1,12 +1,19 @@
-﻿
+from datetime import datetime, timezone
 from http import HTTPStatus
 
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.app.core.logging_config import get_logger
+from starlette.exceptions import (
+    HTTPException as StarletteHTTPException,
+)
+
+from backend.app.core.config import settings
+
+from backend.app.core.logging_config import (
+    get_logger,
+)
 
 from backend.app.core.http_failure_translation import (
     translate_inference_error,
@@ -54,10 +61,56 @@ SAFE_VALIDATION_MESSAGES = {
 }
 
 
+def is_frontend_endpoint(
+    request: Request,
+) -> bool:
+
+    prefix = settings.API_PREFIX.rstrip("/")
+
+    path = request.url.path
+
+    if path in {
+        f"{prefix}/analyze",
+        f"{prefix}/system/status",
+    }:
+        return True
+
+    jobs_prefix = f"{prefix}/jobs/"
+
+    if path.startswith(jobs_prefix):
+
+        job_id = path[len(jobs_prefix):]
+
+        return bool(job_id) and "/" not in job_id
+
+    return False
+
+
+def build_error_payload(
+    request: Request,
+    error: ErrorResponse,
+) -> dict:
+    """
+    Preserve legacy error responses and expose the
+    additional frontend error code alias.
+    """
+
+    payload = error.model_dump()
+
+    if is_frontend_endpoint(request):
+
+        payload["error_code"] = error.code
+
+        payload["timestamp"] = datetime.now(
+            timezone.utc
+        ).isoformat()
+
+    return payload
+
+
 def get_request_headers(
     request: Request,
 ) -> dict[str, str]:
-    """Recover the server-generated request correlation ID."""
 
     request_id = getattr(
         request.state,
@@ -71,12 +124,49 @@ def get_request_headers(
     return {}
 
 
+def get_server_error_headers(
+    request: Request,
+) -> dict[str, str]:
+    """
+    Preserve allowed-origin CORS headers for errors
+    handled outside the ordinary CORS middleware.
+    """
+
+    headers = get_request_headers(request)
+
+    allowed_origins = getattr(
+        request.app.state,
+        "cors_allowed_origins",
+        (),
+    )
+
+    origin = request.headers.get("origin")
+
+    if origin and origin in allowed_origins:
+
+        headers.update({
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Expose-Headers": "X-Request-ID",
+            "Vary": "Origin",
+        })
+
+    return headers
+
+
 def sanitize_validation_errors(
     exc: RequestValidationError,
+    *,
+    frontend: bool = False,
 ) -> list[dict]:
-    """Return validation details without raw submitted values."""
 
     details = []
+
+    safe_locations = SAFE_VALIDATION_LOCATIONS
+
+    if frontend:
+        safe_locations = (
+            safe_locations | {"async_execution", "job_id"}
+        )
 
     for error in exc.errors():
 
@@ -90,7 +180,7 @@ def sanitize_validation_errors(
             if isinstance(part, int)
             or (
                 isinstance(part, str)
-                and part in SAFE_VALIDATION_LOCATIONS
+                and part in safe_locations
             )
             else "unknown_field"
             for part in error.get("loc", ())
@@ -131,8 +221,16 @@ async def validation_exception_handler(
     return JSONResponse(
         status_code=422,
         content={
-            **error.model_dump(),
-            "details": sanitize_validation_errors(exc),
+            **build_error_payload(
+                request,
+                error,
+            ),
+            "details": sanitize_validation_errors(
+                exc,
+                frontend=is_frontend_endpoint(
+                    request
+                ),
+            ),
         },
         headers=get_request_headers(request),
     )
@@ -142,13 +240,6 @@ async def inference_exception_handler(
     request: Request,
     exc: InferenceError,
 ):
-    """
-    Convert controlled inference failures into
-    sanitized HTTP responses.
-
-    Preserve stable error codes, structured logging
-    and server-generated request correlation IDs.
-    """
 
     failure = translate_inference_error(exc)
 
@@ -171,7 +262,10 @@ async def inference_exception_handler(
 
     return JSONResponse(
         status_code=failure.status_code,
-        content=error.model_dump(),
+        content=build_error_payload(
+            request,
+            error,
+        ),
         headers=get_request_headers(request),
     )
 
@@ -182,12 +276,18 @@ async def http_exception_handler(
 ):
 
     if exc.status_code == 503:
+
         message = (
             "Inference service is temporarily unavailable."
         )
+
     else:
+
         try:
-            message = HTTPStatus(exc.status_code).phrase
+            message = HTTPStatus(
+                exc.status_code
+            ).phrase
+
         except ValueError:
             message = "HTTP request failed."
 
@@ -214,7 +314,10 @@ async def http_exception_handler(
 
     return JSONResponse(
         status_code=exc.status_code,
-        content=error.model_dump(),
+        content=build_error_payload(
+            request,
+            error,
+        ),
         headers=headers,
     )
 
@@ -249,6 +352,11 @@ async def global_exception_handler(
 
     return JSONResponse(
         status_code=500,
-        content=error.model_dump(),
-        headers=get_request_headers(request),
+        content=build_error_payload(
+            request,
+            error,
+        ),
+        headers=get_server_error_headers(
+            request
+        ),
     )

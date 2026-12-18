@@ -1,3 +1,5 @@
+from backend.app.services.job_registry import JobRegistry
+
 
 from contextlib import asynccontextmanager
 
@@ -54,6 +56,9 @@ async def lifespan(app: FastAPI):
 
     app.state.real_inference_available = False
     app.state.startup_completed = False
+
+    app.state.job_registry = JobRegistry()
+
 
     app.state.execution_limits = None
     app.state.bounded_execution_service = None
@@ -144,6 +149,9 @@ async def lifespan(app: FastAPI):
         yield
 
     finally:
+
+        app.state.job_registry.clear()
+
         logger.info(
             "Application shutdown started",
             extra={
