@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta
-from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,6 +6,7 @@ from fastapi.testclient import TestClient
 from backend.app.core.config import settings
 from backend.app.main import app
 from backend.app.schemas.analysis import AnalysisRequestSchema
+from backend.app.schemas.execution import ExecutionLimitsSchema
 from backend.app.services.inference_exceptions import (
     DataProviderError,
 )
@@ -23,9 +23,16 @@ class SyntheticMLException(Exception):
 SECRET = "SENSITIVE_INTEGRATION_TEST_INFORMATION"
 
 
-def synthetic_prediction(model, request):
+def synthetic_prediction(model, request, context):
+    context.reserve_workload(
+        tile_count=1,
+        patch_count=8,
+    )
+
+    context.reserve_batch(8)
+
     return {
-        "job_id": str(uuid4()),
+        "job_id": str(context.job_id),
         "prediction_type": "SYNTHETIC_TEST_ONLY",
         "is_mock": True,
         "inference_status": "simulated",
@@ -72,6 +79,20 @@ def model_runtime(monkeypatch, tmp_path):
         None,
     )
 
+    limits = ExecutionLimitsSchema(
+        max_tiles=10,
+        max_total_patches=32,
+        max_batch_size=8,
+        max_concurrent_executions=1,
+        timeout_seconds=10.0,
+    )
+
+    monkeypatch.setattr(
+        type(settings),
+        "get_execution_limits",
+        lambda self: limits,
+    )
+
     artifact = tmp_path / "synthetic_model.txt"
 
     artifact.write_text(
@@ -99,18 +120,18 @@ def model_runtime(monkeypatch, tmp_path):
                 load_calls.append((path, device))
                 return loaded_model
 
-            def tracked_executor(model, request):
+            def tracked_executor(model, request, context):
                 assert model is loaded_model
 
                 execution_calls.append(request)
 
-                return executor(model, request)
+                return executor(model, request, context)
 
             adapter = ModelAdapter(
                 artifact_path=str(artifact),
                 device="cpu",
                 loader=loader,
-                executor=(
+                bounded_executor=(
                     tracked_executor
                     if executor is not None
                     else None
@@ -338,7 +359,7 @@ def test_missing_executor_rejects_prediction(
     )
 
     assert adapter.is_ready() is True
-    assert adapter.can_predict() is False
+    assert adapter.can_predict_bounded() is False
 
     response = client.post(
         endpoint,
@@ -382,7 +403,7 @@ def test_executor_exception_response(
 ):
     client, install = model_runtime
 
-    def failing_executor(model, request):
+    def failing_executor(model, request, context):
         raise error_type(SECRET)
 
     _, _, calls = install(
@@ -413,7 +434,7 @@ def test_invalid_executor_output_rejected(
     client, install = model_runtime
 
     _, _, calls = install(
-        executor=lambda model, request: None,
+        executor=lambda model, request, context: None,
     )
 
     response = client.post(
@@ -436,8 +457,8 @@ def test_incomplete_prediction_schema_rejected(
     client, install = model_runtime
 
     install(
-        executor=lambda model, request: {
-            "job_id": "incomplete-output",
+        executor=lambda model, request, context: {
+            "job_id": str(context.job_id),
         },
     )
 
@@ -458,9 +479,9 @@ def test_invalid_nested_metadata_rejected(
 ):
     client, install = model_runtime
 
-    def executor(model, request):
+    def executor(model, request, context):
         output = synthetic_prediction(
-            model, request
+            model, request, context
         )
 
         output["metadata"] = {
@@ -489,9 +510,10 @@ def test_mock_fallback_rejected(
     client, install = model_runtime
 
     _, _, calls = install(
-        executor=lambda model, request: (
-            generate_mock_prediction(request)
-        ),
+        executor=lambda model, request, context: {
+            **generate_mock_prediction(request),
+            "job_id": str(context.job_id),
+        },
     )
 
     response = client.post(
@@ -538,14 +560,14 @@ def test_recovery_after_execution_failure(
 
     attempts = []
 
-    def executor(model, request):
+    def executor(model, request, context):
         attempts.append(request)
 
         if len(attempts) == 1:
             raise SyntheticMLException(SECRET)
 
         return synthetic_prediction(
-            model, request
+            model, request, context
         )
 
     _, load_calls, execution_calls = install(

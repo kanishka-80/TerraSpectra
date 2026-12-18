@@ -1,4 +1,5 @@
-﻿from http import HTTPStatus
+﻿
+from http import HTTPStatus
 
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
@@ -6,7 +7,16 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.core.logging_config import get_logger
+
+from backend.app.core.http_failure_translation import (
+    translate_inference_error,
+)
+
 from backend.app.schemas.common import ErrorResponse
+
+from backend.app.services.inference_exceptions import (
+    InferenceError,
+)
 
 
 logger = get_logger("exceptions")
@@ -44,7 +54,9 @@ SAFE_VALIDATION_MESSAGES = {
 }
 
 
-def get_request_headers(request: Request) -> dict[str, str]:
+def get_request_headers(
+    request: Request,
+) -> dict[str, str]:
     """Recover the server-generated request correlation ID."""
 
     request_id = getattr(
@@ -67,7 +79,11 @@ def sanitize_validation_errors(
     details = []
 
     for error in exc.errors():
-        error_type = error.get("type", "validation_error")
+
+        error_type = error.get(
+            "type",
+            "validation_error",
+        )
 
         safe_location = [
             part
@@ -96,6 +112,7 @@ async def validation_exception_handler(
     request: Request,
     exc: RequestValidationError,
 ):
+
     error = ErrorResponse(
         status="error",
         message="Request validation failed.",
@@ -121,12 +138,53 @@ async def validation_exception_handler(
     )
 
 
+async def inference_exception_handler(
+    request: Request,
+    exc: InferenceError,
+):
+    """
+    Convert controlled inference failures into
+    sanitized HTTP responses.
+
+    Preserve stable error codes, structured logging
+    and server-generated request correlation IDs.
+    """
+
+    failure = translate_inference_error(exc)
+
+    error = ErrorResponse(
+        status="error",
+        message=failure.message,
+        code=failure.code,
+    )
+
+    logger.log(
+        40 if failure.status_code >= 500 else 30,
+        "Inference exception handled",
+        extra={
+            "event": "inference_exception",
+            "status_code": failure.status_code,
+            "error_code": failure.code,
+            "error_type": type(exc).__name__,
+        },
+    )
+
+    return JSONResponse(
+        status_code=failure.status_code,
+        content=error.model_dump(),
+        headers=get_request_headers(request),
+    )
+
+
 async def http_exception_handler(
     request: Request,
     exc: StarletteHTTPException,
 ):
+
     if exc.status_code == 503:
-        message = "Inference service is temporarily unavailable."
+        message = (
+            "Inference service is temporarily unavailable."
+        )
     else:
         try:
             message = HTTPStatus(exc.status_code).phrase
@@ -165,6 +223,7 @@ async def global_exception_handler(
     request: Request,
     exc: Exception,
 ):
+
     error = ErrorResponse(
         status="error",
         message="An unexpected server error occurred.",

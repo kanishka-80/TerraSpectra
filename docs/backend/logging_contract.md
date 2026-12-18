@@ -139,3 +139,23 @@ request payloads in support messages.
 
 Cross-origin browser access to X-Request-ID remains
 pending CORS verification.
+## Week 3 Day 4 - Bounded Execution Logging
+
+Controlled inference exceptions use the inference_exception
+event instead of http_exception.
+
+The controlled failure sequence is:
+
+request_started -> inference_started -> inference_failed
+-> inference_exception -> request_completed
+
+The inference_exception event includes status_code,
+error_code, error_type, and the correlated request_id.
+
+Ordinary HTTP exceptions continue using http_exception.
+
+Frontend and observability consumers must account for
+the new execution limit, capacity, and timeout error codes.
+
+CORS verification and browser exposure of X-Request-ID
+remain pending.
