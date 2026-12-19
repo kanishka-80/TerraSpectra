@@ -1119,3 +1119,29 @@ Actual trained model integration remains blocked.
 - The data patch size and model input contract require final alignment.
 - Real-scene NoData and geospatial alignment remain unverified.
 - Actual trained model inference remains disabled.
+
+## Week 4 Final API Acceptance
+
+The final backend API contract preserves the implemented
+synchronous analysis routes and completed job retrieval.
+
+Verified in the final mock integration:
+
+- POST /api/v1/analyze
+- GET /api/v1/system/status
+- GET /api/v1/jobs/{job_id}
+
+Legacy prediction and health behavior remain compatible.
+
+Mock responses preserve MOCK_ONLY provenance,
+_isMock=true and _isSampleFixture=false.
+
+Mock results contain no fabricated features or metrics.
+
+Final automated regression: 517 passed, 1 warning.
+Final live verification: 31/31 checks passed.
+
+Actual trained model readiness and scientific inference
+remain unverified.
+
+Refer to the [final integration report](week4_final_integration_report.md).

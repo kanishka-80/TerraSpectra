@@ -363,3 +363,31 @@ deployment readiness.
 
 See the [deployment guide](week4_day6_deployment_guide.md)
 for reproducible startup and troubleshooting instructions.
+
+## Week 4 Day 7 - Final Consolidated Open Issues
+
+| Issue | Owner | Status |
+| --- | --- | --- |
+| Approved trained checkpoint | ML | Blocked |
+| Approved hyperspectral dataset | Data | Blocked |
+| Confirmed preprocessing artifacts | ML/Data | Pending |
+| Patch dimension mismatch | ML/Data | Pending |
+| Scientific prediction validation | ML/Backend | Blocked |
+| MapLibre worker load failure | Frontend | Open |
+| Incorrect sample geometry banner | Frontend | Open |
+| Connected-mode automated tests | Frontend | Review pending |
+| Persistent job storage | Backend/Team | Not implemented |
+| Public asynchronous execution | Backend/Team | Not implemented |
+| Docker deployment | Team | Not selected |
+| Production deployment | Team | Not verified |
+| Host clock consistency | Development environment | Verify before demo |
+| Final architecture approval | Team | Pending |
+| Final cross-team acknowledgement | Team | Pending |
+
+The final backend implementation and local mock API
+acceptance are complete within the stated scope.
+
+Unresolved issues must not be presented as completed
+scientific or production capabilities.
+
+Refer to the [final handoff](week4_final_handoff.md).
