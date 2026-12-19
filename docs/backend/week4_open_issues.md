@@ -342,3 +342,24 @@ Production end-to-end integration remains blocked.
 - No GPU memory measurements are available from this benchmark.
 - Short-duration working-set changes do not establish leak-free execution.
 - Production deployment, authentication and capacity remain unverified.
+
+## Week 4 Day 6 - Current Deployment Issues
+
+| Issue | Status |
+| --- | --- |
+| Local mock deployment | Verified |
+| Fresh environment startup | Verified |
+| Dependency installation | Verified after system time correction |
+| Docker deployment | Not selected; Docker unavailable |
+| Cloud deployment | Not verified |
+| Final deployment architecture approval | Pending team review |
+| Actual trained model integration | Blocked |
+| Approved dataset and preprocessing artifacts | Pending |
+| Persistent and asynchronous job execution | Not implemented |
+| Existing frontend visual issues | Pending frontend review |
+
+The Day 6 local demonstration is not equivalent to production
+deployment readiness.
+
+See the [deployment guide](week4_day6_deployment_guide.md)
+for reproducible startup and troubleshooting instructions.

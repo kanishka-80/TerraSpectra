@@ -8,7 +8,7 @@ stress intelligence platform.
 - Team: Strangers
 - Backend Engineer: Kanishka Gupta
 - Development branch: Kanishka
-- Milestone: Week 4 Day 5
+- Milestone: Week 4 Day 6
 - Runtime: Mock mode verified
 - Actual trained model inference: Not verified
 - Production readiness: Not established
@@ -359,3 +359,26 @@ retrieved from the backend.
 [Integration report](../docs/backend/week4_day5_integration_report.md)
 
 [Performance report](../docs/backend/week4_day5_performance_report.md)
+
+## Week 4 Day 6 - Local Deployment and Demo
+
+The backend local mock demonstration can be started with:
+
+    python backend/scripts/run_demo.py
+
+Run automated demonstration verification using:
+
+    python backend/scripts/run_demo.py --verify
+
+Verified results:
+
+- Fresh environment installation: 29 pinned requirements.
+- Full backend regression: 517 passed, 1 warning.
+- Live demonstration: 31/31 checks passed.
+- Single-worker loopback deployment.
+- No real trained model readiness claim.
+
+See the [deployment guide](../docs/backend/week4_day6_deployment_guide.md)
+and [Day 6 report](../docs/backend/week4_day6_deployment_report.md).
+
+Docker and production deployment were not verified.
