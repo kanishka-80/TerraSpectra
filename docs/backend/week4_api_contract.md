@@ -1,9 +1,9 @@
 
 # TerraSpectra Backend - Week 4 API Contract
 
-> Current status: Week 4 Day 2 implementation verified locally.
+> Current status: Week 4 Day 4 security and observability verified locally.
 > Sections 1-23 preserve the historical Day 1 baseline and proposals.
-> Section 24 supersedes conflicting implementation status statements.
+> Section 26 records the latest security and configuration contract.
 > Final cross-team approval remains pending.
 
 
@@ -957,3 +957,124 @@ CORS does not replace authentication or job ownership.
 The Day 2 implementation is locally verified in mock
 mode. Final frontend, ML, data engineering and team
 approval remains pending.
+
+## 25. Week 4 Day 3 Resource Management Contract
+
+- Atomic duplicate retained job ID rejection.
+- Explicit registry storage outcomes.
+- Public job ID validation: 1-200 characters.
+- Configurable request body limits, including chunked requests.
+- Configurable serialized response size limits.
+- Shared admission control across both prediction endpoints.
+- Duplicate active normalized workload rejection.
+- Sequential repeated requests remain supported.
+- Application startup initializes admission resources.
+- Capacity is released after successful and failed execution.
+- Internal queued, running, completed and failed states verified.
+- Public job retrieval remains completed-only.
+
+| Resource | Default |
+| --- | --- |
+| MAX_ANALYSIS_REQUEST_BYTES | 65536 bytes |
+| MAX_ANALYSIS_RESPONSE_BYTES | 4194304 bytes |
+| MAX_ACTIVE_ANALYSES | 4 per process |
+| Maximum retained jobs | 100 |
+| Registry TTL | 1800 seconds |
+| Maximum stored job | 2 MiB |
+| Total serialized registry payload | 32 MiB |
+
+| HTTP status | Behavior |
+| --- | --- |
+| 409 | Duplicate retained job ID or identical active workload |
+| 413 | Oversized analysis request |
+| 422 | Invalid request or malformed job ID |
+| 404 | Unknown, expired or evicted job |
+| 503 | Execution capacity unavailable |
+| 504 | Cooperative execution timeout |
+| 500 | Oversized serialized analysis response |
+
+Public job ID pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+
+Limits apply to POST /api/v1/analyze and POST /api/v1/predictions.
+
+Registry retention limits remain independent of HTTP response limits.
+
+| Verification | Result |
+| --- | --- |
+| Previous baseline | 456 tests |
+| New Day 3 tests | 21 |
+| Complete regression | 477 passed, 1 warning |
+| Targeted tests | 106 passed |
+| Live API verification | 38/38 passed |
+| Failed tests | 0 |
+
+- Actual trained model inference remains unverified.
+- Public asynchronous execution is unsupported.
+- Job storage and admission control remain process-local.
+- Authentication and job ownership remain unimplemented.
+- Response size checks occur after serialization.
+- Resource limits do not guarantee peak process memory.
+- Cooperative deadlines do not forcibly interrupt blocking operations.
+- Production concurrency, rate limiting and deployment remain pending.
+
+## 26. Week 4 Day 4 Security and Configuration Contract
+
+- Environment-specific configuration profiles.
+- Strict production debug protection.
+- Production Swagger, ReDoc and OpenAPI routes disabled.
+- Explicit HTTPS-only production CORS origins.
+- API prefix validation.
+- Environment file ignore rules verified.
+- Configuration error input hiding.
+- Defensive model adapter readiness checks.
+- Invalid runtime mode fails closed.
+- Invalid initialization state is not exposed.
+- Structured prediction context filtering.
+- Request and job identifier correlation.
+- Documentation route logging.
+- Controlled and unexpected error sanitization tests.
+- Synthetic checkpoint failure protection tests.
+- Client-supplied artifact reference rejection tests.
+
+| Configuration | Development | Production |
+| --- | --- | --- |
+| APP_ENV | development | production |
+| DEBUG | Configurable | False required |
+| Swagger | Available | Disabled |
+| ReDoc | Available | Disabled |
+| OpenAPI | Available | Disabled |
+| CORS | Explicit HTTP/HTTPS | Explicit HTTPS |
+| Credentials | Disabled | Disabled |
+| Default inference | Mock | Mock |
+
+Invalid deployment configurations are rejected.
+
+Unexpected failures remain sanitized. Public readiness does not advertise real inference without a valid runtime.
+
+Request and job identifiers support structured correlation without logging request bodies or authorization header values in the verified application events.
+
+| Verification | Result |
+| --- | --- |
+| Previous backend baseline | 477 passing tests |
+| New security tests | 24 |
+| Complete backend regression | 501 passed, 1 warning |
+| Targeted security tests | 24 passed |
+| Live security verification | 34/34 passed |
+| Dependency consistency | Passed |
+| Installed packages audited | 30/30 |
+| Missing packages | 0 |
+| Version mismatches | 0 |
+| Skipped packages | 0 |
+| Known vulnerabilities detected | 0 |
+| Failed automated tests | 0 |
+
+- Actual trained model inference remains unverified.
+- Approved real model loader and data provider remain pending.
+- Production profile was verified locally, not on a deployed HTTPS server.
+- Authentication, job ownership and authorization remain unimplemented.
+- CORS is not authentication or authorization.
+- General-purpose log secret redaction is not implemented.
+- Dependency audit covers the installed package inventory at verification time.
+- Zero known vulnerabilities detected does not guarantee vulnerability-free software.
+- Production secrets management, rate limiting and deployment remain pending.
+- The existing TestClient deprecation warning remains.

@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import sys
 
 from datetime import datetime, timezone
@@ -26,6 +27,35 @@ SAFE_CONTEXT_FIELDS = (
 )
 
 
+def is_safe_context(field, value):
+    if field == "job_id":
+        return (
+            isinstance(value, str)
+            and re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}",
+                value,
+            ) is not None
+        )
+
+    if field == "prediction_type":
+        return isinstance(value, str) and value in (
+            "MOCK_ONLY",
+            "SYNTHETIC_TEST_ONLY",
+            "MODEL_INFERENCE",
+        )
+
+    if field == "inference_status":
+        return isinstance(value, str) and value in (
+            "simulated",
+            "completed",
+        )
+
+    if field == "is_mock":
+        return type(value) is bool
+
+    return True
+
+
 class JsonLogFormatter(logging.Formatter):
     """Convert application log records into structured JSON."""
 
@@ -47,7 +77,10 @@ class JsonLogFormatter(logging.Formatter):
 
         for field in SAFE_CONTEXT_FIELDS:
             if hasattr(record, field):
-                payload[field] = getattr(record, field)
+                value = getattr(record, field)
+
+                if is_safe_context(field, value):
+                    payload[field] = value
 
         request_id = get_request_id()
 

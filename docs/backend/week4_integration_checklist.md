@@ -2,7 +2,7 @@
 # TerraSpectra Backend - Week 4 Integration Checklist
 
 > Sections 1-18 preserve the Day 1 planning baseline.
-> Section 19 records the current Day 2 verification status.
+> Sections 19-21 record Day 2, Day 3 and Day 4 verification status.
 > Historical unchecked items must be interpreted using
 > the latest verification section.
 
@@ -220,43 +220,43 @@ Frontend API Integration
 
 Job Processing and Resource Management
 
-- [ ] Review internal job lifecycle.
-- [ ] Finalize public job response schema.
-- [ ] Define bounded job registry architecture.
-- [ ] Define registry capacity and retention.
-- [ ] Define result size and access policy.
-- [ ] Implement public job retrieval.
-- [ ] Handle malformed job identifiers.
-- [ ] Handle unknown and expired jobs.
-- [ ] Verify completed and failed job states.
-- [ ] Implement request body size protection.
-- [ ] Review response size protection.
-- [ ] Review duplicate workload policy.
-- [ ] Verify concurrency behavior.
-- [ ] Verify cooperative timeout behavior.
-- [ ] Verify resource cleanup.
-- [ ] Add job and resource limit tests.
-- [ ] Run complete regression suite.
+- [x] Review internal job lifecycle.
+- [x] Finalize public job response schema.
+- [x] Define bounded job registry architecture.
+- [x] Define registry capacity and retention.
+- [x] Define result size and access policy.
+- [x] Implement public job retrieval.
+- [x] Handle malformed job identifiers.
+- [x] Handle unknown and expired jobs.
+- [x] Verify completed and failed job states.
+- [x] Implement request body size protection.
+- [x] Review response size protection.
+- [x] Review duplicate workload policy.
+- [x] Verify concurrency behavior.
+- [x] Verify cooperative timeout behavior.
+- [x] Verify resource cleanup.
+- [x] Add job and resource limit tests.
+- [x] Run complete regression suite.
 
 ## 11. Backend Day 4 Checklist
 
 Security, Configuration and Observability
 
-- [ ] Review deployment-specific configuration.
-- [ ] Verify environment variable validation.
-- [ ] Verify secret protection.
-- [ ] Review production debug settings.
-- [ ] Review checkpoint reference handling.
-- [ ] Review data source reference handling.
-- [ ] Verify sanitized controlled errors.
-- [ ] Verify sanitized unexpected errors.
-- [ ] Review structured logging.
-- [ ] Review documentation route logging.
-- [ ] Verify request and job correlation.
-- [ ] Review defensive readiness checks.
-- [ ] Review production CORS policy.
-- [ ] Review dependency security requirements.
-- [ ] Add security regression tests.
+- [x] Review deployment-specific configuration.
+- [x] Verify environment variable validation.
+- [x] Verify secret protection.
+- [x] Review production debug settings.
+- [x] Review checkpoint reference handling.
+- [x] Review data source reference handling.
+- [x] Verify sanitized controlled errors.
+- [x] Verify sanitized unexpected errors.
+- [x] Review structured logging.
+- [x] Review documentation route logging.
+- [x] Verify request and job correlation.
+- [x] Review defensive readiness checks.
+- [x] Review production CORS policy.
+- [x] Review dependency security requirements.
+- [x] Add security regression tests.
 
 ## 12. Backend Day 5 Checklist
 
@@ -487,3 +487,69 @@ backend integration milestone.
 Day 2 backend implementation and local mock-mode
 integration are verified. Production readiness and
 final cross-team acceptance are not established.
+
+## 20. Week 4 Day 3 Verification
+
+- [x] Atomic duplicate retained job ID rejection.
+- [x] Explicit registry storage outcomes.
+- [x] Public job ID validation: 1-200 characters.
+- [x] Configurable request body limits, including chunked requests.
+- [x] Configurable serialized response size limits.
+- [x] Shared admission control across both prediction endpoints.
+- [x] Duplicate active normalized workload rejection.
+- [x] Sequential repeated requests remain supported.
+- [x] Application startup initializes admission resources.
+- [x] Capacity is released after successful and failed execution.
+- [x] Internal queued, running, completed and failed states verified.
+- [x] Public job retrieval remains completed-only.
+
+| Verification | Result |
+| --- | --- |
+| Previous baseline | 456 tests |
+| New Day 3 tests | 21 |
+| Complete regression | 477 passed, 1 warning |
+| Targeted tests | 106 passed |
+| Live API verification | 38/38 passed |
+| Failed tests | 0 |
+
+Acceptance is limited to the synchronous backend prototype.
+
+## 21. Week 4 Day 4 Verification
+
+- [x] Environment-specific configuration profiles.
+- [x] Strict production debug protection.
+- [x] Production Swagger, ReDoc and OpenAPI routes disabled.
+- [x] Explicit HTTPS-only production CORS origins.
+- [x] API prefix validation.
+- [x] Environment file ignore rules verified.
+- [x] Configuration error input hiding.
+- [x] Defensive model adapter readiness checks.
+- [x] Invalid runtime mode fails closed.
+- [x] Invalid initialization state is not exposed.
+- [x] Structured prediction context filtering.
+- [x] Request and job identifier correlation.
+- [x] Documentation route logging.
+- [x] Controlled and unexpected error sanitization tests.
+- [x] Synthetic checkpoint failure protection tests.
+- [x] Client-supplied artifact reference rejection tests.
+
+- [x] Run complete backend regression.
+- [x] Verify development and production profiles locally.
+- [x] Verify installed dependency inventory and vulnerability audit.
+
+| Verification | Result |
+| --- | --- |
+| Previous backend baseline | 477 passing tests |
+| New security tests | 24 |
+| Complete backend regression | 501 passed, 1 warning |
+| Targeted security tests | 24 passed |
+| Live security verification | 34/34 passed |
+| Dependency consistency | Passed |
+| Installed packages audited | 30/30 |
+| Missing packages | 0 |
+| Version mismatches | 0 |
+| Skipped packages | 0 |
+| Known vulnerabilities detected | 0 |
+| Failed automated tests | 0 |
+
+Acceptance is limited to the locally verified backend milestone.

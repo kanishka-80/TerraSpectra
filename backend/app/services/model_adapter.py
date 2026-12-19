@@ -1,4 +1,4 @@
-﻿
+
 from pathlib import Path
 from typing import Any, Callable, Literal
 
@@ -230,8 +230,8 @@ class ModelAdapter:
         """
 
         return (
-            self.is_initialized
-            and self.model is not None
+            getattr(self, "is_initialized", False) is True
+            and getattr(self, "model", None) is not None
         )
 
     def can_predict(self) -> bool:

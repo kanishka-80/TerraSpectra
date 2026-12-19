@@ -159,3 +159,27 @@ the new execution limit, capacity, and timeout error codes.
 
 CORS verification and browser exposure of X-Request-ID
 remain pending.
+
+## Week 4 Day 4 Observability Update
+
+The application maintains server-generated request IDs.
+
+Inference completion and successful job retrieval events
+include validated job identifiers for correlation.
+
+Prediction logging context rejects malformed identifiers,
+unsupported prediction types and invalid provenance flags.
+
+Fixed documentation route names may be logged while
+unmatched arbitrary request paths are not echoed by the
+request middleware.
+
+Live security verification used Uvicorn with access logging
+disabled, while application structured logging remained active.
+
+Synthetic private exception values, authorization header
+values and client-supplied request identifiers were absent
+from the verified application logs.
+
+These tests do not establish general-purpose secret redaction
+or guarantee safety of additional third-party loggers.

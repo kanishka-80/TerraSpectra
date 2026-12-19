@@ -28,6 +28,20 @@ def get_route_path(scope: Scope) -> str:
     route_path = getattr(route, "path", None)
 
     if not route_path:
+        known_paths = {
+            "/",
+            "/health",
+            "/docs",
+            "/docs/oauth2-redirect",
+            "/redoc",
+            "/openapi.json",
+        }
+
+        path = scope.get("path")
+
+        if path in known_paths:
+            return path
+
         return "unmatched"
 
     api_routes = {
@@ -146,3 +160,86 @@ class RequestLoggingMiddleware:
 
         finally:
             reset_request_id(token)
+
+
+class RequestBodyLimitMiddleware:
+    """Bound analysis request bodies before JSON parsing."""
+
+    def __init__(self, app, max_body_bytes, paths):
+        self.app = app
+        self.max_body_bytes = max_body_bytes
+        self.paths = frozenset(paths)
+
+    async def reject(self, scope, receive, send):
+        from starlette.requests import Request
+        from starlette.exceptions import HTTPException
+        from backend.app.core.exceptions import http_exception_handler
+
+        response = await http_exception_handler(
+            Request(scope),
+            HTTPException(status_code=413),
+        )
+
+        await response(scope, receive, send)
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope["type"] != "http"
+            or scope.get("method") != "POST"
+            or scope.get("path", "").rstrip("/") not in self.paths
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        from starlette.datastructures import Headers
+
+        declared_length = Headers(scope=scope).get(
+            "content-length"
+        )
+
+        if declared_length is not None:
+            try:
+                length = int(declared_length)
+            except ValueError:
+                length = None
+
+            if length is not None and length > self.max_body_bytes:
+                await self.reject(scope, receive, send)
+                return
+
+        body = bytearray()
+
+        while True:
+            message = await receive()
+
+            if message["type"] == "http.disconnect":
+                return
+
+            chunk = message.get("body", b"")
+
+            if len(chunk) > self.max_body_bytes - len(body):
+                await self.reject(scope, receive, send)
+                return
+
+            body.extend(chunk)
+
+            if not message.get("more_body", False):
+                break
+
+        replayed = False
+
+        async def replay_receive():
+            nonlocal replayed
+
+            if not replayed:
+                replayed = True
+
+                return {
+                    "type": "http.request",
+                    "body": bytes(body),
+                    "more_body": False,
+                }
+
+            return await receive()
+
+        await self.app(scope, replay_receive, send)

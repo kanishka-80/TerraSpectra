@@ -1041,3 +1041,71 @@ def test_shutdown_clears_registry_and_restart_is_fresh(
                 analysis["job_id"],
             )
         )
+
+
+def test_duplicate_job_returns_conflict(runtime):
+    application, client = runtime
+
+    def fixed_predictor(request):
+        return {
+            "job_id": "fixed-job-id",
+            "prediction_type": "MOCK_ONLY",
+            "is_mock": True,
+            "inference_status": "simulated",
+        }
+
+    service = InferenceService(
+        predictor=fixed_predictor,
+        validate_output=True,
+    )
+
+    application.dependency_overrides[
+        get_inference_service
+    ] = lambda: service
+
+    first = run_analysis(client, "first-dataset")
+
+    second = client.post(
+        ANALYZE_URL,
+        json={"dataset_id": "second-dataset"},
+        headers={"Origin": ORIGIN},
+    )
+
+    assert second.status_code == 409
+    assert second.json()["error_code"] == "HTTP_409"
+    assert_request_id(second)
+
+    retained = get_job(client, first["job_id"])
+
+    assert retained.status_code == 200
+    assert retained.json()["result"] == first
+    assert application.state.job_registry.job_count == 1
+
+
+@pytest.mark.parametrize(
+    "job_id",
+    [
+        "invalid%20job",
+        "%40invalid",
+        "x" * 201,
+    ],
+)
+def test_malformed_job_identifier_returns_422(runtime, job_id):
+    _, client = runtime
+
+    response = get_job(
+        client,
+        job_id,
+        headers={"Origin": ORIGIN},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error_code"] == "VALIDATION_ERROR"
+    assert_request_id(response)
+
+
+def test_valid_unknown_job_still_returns_404(runtime):
+    _, client = runtime
+    assert_job_not_found(
+        get_job(client, "valid-unknown-job_123")
+    )

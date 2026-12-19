@@ -32,9 +32,14 @@ from backend.app.core.logging_config import (
 
 from backend.app.core.middleware import (
     RequestLoggingMiddleware,
+    RequestBodyLimitMiddleware,
 )
 
 from backend.app.core.lifespan import lifespan
+
+from backend.app.core.analysis_admission import (
+    AnalysisAdmissionController,
+)
 
 from backend.app.core.exceptions import (
     global_exception_handler,
@@ -73,14 +78,38 @@ def create_app() -> FastAPI:
     and lifecycle resources.
     """
 
+    settings.validate_deployment_configuration()
+
+    production = settings.APP_ENV == "production"
+
     application = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
         debug=settings.DEBUG,
+        docs_url=None if production else "/docs",
+        redoc_url=None if production else "/redoc",
+        openapi_url=None if production else "/openapi.json",
         description=(
             "Hyperspectral Crop Stress Intelligence Platform"
         ),
         lifespan=lifespan,
+    )
+
+    application.state.analysis_admission = (
+        AnalysisAdmissionController(
+            settings.MAX_ACTIVE_ANALYSES
+        )
+    )
+
+    prefix = settings.API_PREFIX.rstrip("/")
+
+    application.add_middleware(
+        RequestBodyLimitMiddleware,
+        max_body_bytes=settings.MAX_ANALYSIS_REQUEST_BYTES,
+        paths={
+            f"{prefix}/analyze",
+            f"{prefix}/predictions",
+        },
     )
 
     allowed_origins = tuple(
