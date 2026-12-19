@@ -1,9 +1,9 @@
 
 # TerraSpectra Backend - Week 4 API Contract
 
-> Current status: Week 4 Day 4 security and observability verified locally.
+> Current status: Week 4 Day 5 local end-to-end verification completed; trained model integration blocked.
 > Sections 1-23 preserve the historical Day 1 baseline and proposals.
-> Section 26 records the latest security and configuration contract.
+> Section 27 records the latest end-to-end integration status.
 > Final cross-team approval remains pending.
 
 
@@ -1078,3 +1078,44 @@ Request and job identifiers support structured correlation without logging reque
 - Zero known vulnerabilities detected does not guarantee vulnerability-free software.
 - Production secrets management, rate limiting and deployment remain pending.
 - The existing TestClient deprecation warning remains.
+
+## 27. Week 4 Day 5 Integration Acceptance
+
+- Cross-team artifact and readiness audit.
+- Complete mock analysis and retained job retrieval testing.
+- Synthetic bounded execution pipeline verification.
+- Model-shaped geospatial contract verification using isolated test fixtures.
+- Verified and unverified coordinate behavior.
+- Uncertainty preference preservation.
+- Missing model and execution authorization protection.
+- Provider, model, timeout, capacity and output failure recovery.
+- Invalid input rejection before inference.
+- Verification that unavailable model execution never falls back silently.
+- Reproducible live API latency and resource benchmarking.
+
+| Verification | Result |
+| --- | --- |
+| Previous backend baseline | 501 passing tests |
+| New Day 5 integration tests | 16 |
+| Complete backend regression | 517 passed, 1 warning |
+| Targeted integration tests | 16 passed |
+| Live integration checks | 25/25 passed |
+| Sequential measured requests | 250/250 successful |
+| Concurrent measured requests | 20/20 successful |
+| Failed benchmark requests | 0 |
+
+Unavailable model execution returns HTTP 503 without mock fallback.
+
+Public job retrieval remains completed-only.
+
+Actual trained model integration remains blocked.
+
+- TerraSpectra3DCNN remains the provisional selected model.
+- No approved real-data trained checkpoint is available.
+- Authenticated Dryad dataset access remains pending.
+- Dataset provenance and license confirmation remain pending.
+- Verified normalization and preprocessing artifacts remain unavailable.
+- Wavelength order, class semantics and ground truth remain unconfirmed.
+- The data patch size and model input contract require final alignment.
+- Real-scene NoData and geospatial alignment remain unverified.
+- Actual trained model inference remains disabled.

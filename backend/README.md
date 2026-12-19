@@ -8,7 +8,7 @@ stress intelligence platform.
 - Team: Strangers
 - Backend Engineer: Kanishka Gupta
 - Development branch: Kanishka
-- Milestone: Week 4 Day 4
+- Milestone: Week 4 Day 5
 - Runtime: Mock mode verified
 - Actual trained model inference: Not verified
 - Production readiness: Not established
@@ -320,3 +320,42 @@ retrieved from the backend.
 - The existing TestClient deprecation warning remains.
 
 [Day 4 security report](../docs/backend/week4_day4_security_report.md)
+
+## Week 4 Day 5: End-to-End Integration
+
+- Cross-team artifact and readiness audit.
+- Complete mock analysis and retained job retrieval testing.
+- Synthetic bounded execution pipeline verification.
+- Model-shaped geospatial contract verification using isolated test fixtures.
+- Verified and unverified coordinate behavior.
+- Uncertainty preference preservation.
+- Missing model and execution authorization protection.
+- Provider, model, timeout, capacity and output failure recovery.
+- Invalid input rejection before inference.
+- Verification that unavailable model execution never falls back silently.
+- Reproducible live API latency and resource benchmarking.
+
+| Verification | Result |
+| --- | --- |
+| Previous backend baseline | 501 passing tests |
+| New Day 5 integration tests | 16 |
+| Complete backend regression | 517 passed, 1 warning |
+| Targeted integration tests | 16 passed |
+| Live integration checks | 25/25 passed |
+| Sequential measured requests | 250/250 successful |
+| Concurrent measured requests | 20/20 successful |
+| Failed benchmark requests | 0 |
+
+- TerraSpectra3DCNN remains the provisional selected model.
+- No approved real-data trained checkpoint is available.
+- Authenticated Dryad dataset access remains pending.
+- Dataset provenance and license confirmation remain pending.
+- Verified normalization and preprocessing artifacts remain unavailable.
+- Wavelength order, class semantics and ground truth remain unconfirmed.
+- The data patch size and model input contract require final alignment.
+- Real-scene NoData and geospatial alignment remain unverified.
+- Actual trained model inference remains disabled.
+
+[Integration report](../docs/backend/week4_day5_integration_report.md)
+
+[Performance report](../docs/backend/week4_day5_performance_report.md)

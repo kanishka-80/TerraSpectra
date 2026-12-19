@@ -2,7 +2,7 @@
 # TerraSpectra Backend - Week 4 Integration Checklist
 
 > Sections 1-18 preserve the Day 1 planning baseline.
-> Sections 19-21 record Day 2, Day 3 and Day 4 verification status.
+> Sections 19-22 record Day 2 through Day 5 verification status.
 > Historical unchecked items must be interpreted using
 > the latest verification section.
 
@@ -262,22 +262,22 @@ Security, Configuration and Observability
 
 End-to-End Integration and Failure Testing
 
-- [ ] Confirm approved model availability.
-- [ ] Confirm approved preprocessing artifacts.
-- [ ] Confirm real data provider availability.
-- [ ] Verify complete prediction workflow.
-- [ ] Verify geospatial metadata preservation.
-- [ ] Verify model output consistency.
-- [ ] Verify unavailable model behavior.
-- [ ] Verify invalid input handling.
-- [ ] Verify provider failure handling.
-- [ ] Verify model failure handling.
-- [ ] Verify timeout and capacity failures.
-- [ ] Verify recovery after failed requests.
-- [ ] Measure API response latency.
-- [ ] Measure resource consumption.
-- [ ] Prepare integration testing report.
-- [ ] Prepare performance report.
+- [ ] Confirm approved model availability. (Blocked)
+- [ ] Confirm approved preprocessing artifacts. (Blocked)
+- [ ] Confirm real data provider availability. (Blocked)
+- [x] Verify complete prediction workflow. (Mock or synthetic fixture verification)
+- [x] Verify geospatial metadata preservation. (Mock or synthetic fixture verification)
+- [x] Verify model output consistency. (Mock or synthetic fixture verification)
+- [x] Verify unavailable model behavior.
+- [x] Verify invalid input handling.
+- [x] Verify provider failure handling. (Mock or synthetic fixture verification)
+- [x] Verify model failure handling. (Mock or synthetic fixture verification)
+- [x] Verify timeout and capacity failures. (Mock or synthetic fixture verification)
+- [x] Verify recovery after failed requests.
+- [x] Measure API response latency.
+- [x] Measure resource consumption.
+- [x] Prepare integration testing report.
+- [x] Prepare performance report.
 
 If approved artifacts remain unavailable, actual
 model integration must be recorded as blocked.
@@ -553,3 +553,40 @@ Acceptance is limited to the synchronous backend prototype.
 | Failed automated tests | 0 |
 
 Acceptance is limited to the locally verified backend milestone.
+
+## 22. Week 4 Day 5 Verification
+
+| Verification | Result |
+| --- | --- |
+| Previous backend baseline | 501 passing tests |
+| New Day 5 integration tests | 16 |
+| Complete backend regression | 517 passed, 1 warning |
+| Targeted integration tests | 16 passed |
+| Live integration checks | 25/25 passed |
+| Sequential measured requests | 250/250 successful |
+| Concurrent measured requests | 20/20 successful |
+| Failed benchmark requests | 0 |
+
+- Cross-team artifact and readiness audit.
+- Complete mock analysis and retained job retrieval testing.
+- Synthetic bounded execution pipeline verification.
+- Model-shaped geospatial contract verification using isolated test fixtures.
+- Verified and unverified coordinate behavior.
+- Uncertainty preference preservation.
+- Missing model and execution authorization protection.
+- Provider, model, timeout, capacity and output failure recovery.
+- Invalid input rejection before inference.
+- Verification that unavailable model execution never falls back silently.
+- Reproducible live API latency and resource benchmarking.
+
+Local backend verification is complete. Actual trained model acceptance remains blocked.
+
+- TerraSpectra3DCNN remains the provisional selected model.
+- No approved real-data trained checkpoint is available.
+- Authenticated Dryad dataset access remains pending.
+- Dataset provenance and license confirmation remain pending.
+- Verified normalization and preprocessing artifacts remain unavailable.
+- Wavelength order, class semantics and ground truth remain unconfirmed.
+- The data patch size and model input contract require final alignment.
+- Real-scene NoData and geospatial alignment remain unverified.
+- Actual trained model inference remains disabled.
